@@ -176,7 +176,7 @@ async def payment(update: Update, context: ContextTypes.DEFAULT_TYPE):
     await update.message.reply_text("Submitting your post...")
     
     try:
-        # Pament Screenshot logic...
+        # Check if photo or document
         if update.message.photo:
             file_id = update.message.photo[-1].file_id
         elif update.message.document:
@@ -250,112 +250,6 @@ async def payment(update: Update, context: ContextTypes.DEFAULT_TYPE):
                      error_text = await resp.text()
                      logging.error(f"Backend Error: {resp.status} - {error_text}")
                      await update.message.reply_text(f"❌ Failed to create post on server. Status: {resp.status}, Error: {error_text}")
-
-        # No Cleanup needed (No temp files)
-
-    except Exception as e:
-        logging.error(f"Error submitting post: {e}")
-        await update.message.reply_text("❌ Failed to submit post.")
-
-    return ConversationHandler.END
-
-        # Store ID for Admin Notification
-        context.user_data['payment_screenshot_id'] = file_id
-
-        # 1. Product Image ID (No upload needed)
-        product_image_id = context.user_data.get('image_path')
-        # Format as Proxy URL or just ID? Backend stores "images" list. 
-        # If we store "file_id", Frontend won't know it's not a URL.
-        # Let's store the PROXY URL directly in the DB!
-        # URL = f"/proxy/image/{file_id}" -> but needs base URL.
-        # Or store "tg_file_id:XXXX".
-        # Let's store the FULL Proxy URL to make Frontend dumb.
-        product_image_url = f"/proxy/image/{product_image_id}"
-        
-        # 2. Upload Payment Screenshot (download first)
-        payment_file = await context.bot.get_file(context.user_data['payment_screenshot_id'])
-        payment_path = f"pay_{context.user_data['payment_screenshot_id']}.jpg"
-        await payment_file.download_to_drive(payment_path)
-        
-        payment_screenshot_url = ""
-        async with aiohttp.ClientSession() as session:
-             with open(payment_path, 'rb') as f:
-                data = aiohttp.FormData()
-                data.add_field('file', f, filename=payment_path, content_type='image/jpeg')
-                async with session.post(f"{BACKEND_URL}/upload/", data=data) as resp:
-                    if resp.status == 200:
-                         res_json = await resp.json()
-                         payment_screenshot_url = res_json['url']
-
-        # 3. Create Post
-        telegram_id = update.effective_user.id
-        username = update.effective_user.username
-        
-        post_data_json = {
-            "title": context.user_data['title'],
-            "price": context.user_data['price'],
-            "description": context.user_data['description'],
-            "images": [product_image_url],
-            "contact_info": context.user_data['contact_info'],
-            "phone": context.user_data.get('phone'),
-            "category_id": context.user_data['category_id']
-        }
-
-        async with aiohttp.ClientSession() as session:
-             async with session.post(
-                 f"{BACKEND_URL}/posts/bot_create",
-                 json=post_data_json,
-                 params={"telegram_id": telegram_id, "username": username or ""},
-                 headers={"X-Bot-Secret": os.getenv("BOT_SECRET", "supersecretbotkey")}
-             ) as resp:
-                 if resp.status == 200:
-                     post_resp = await resp.json()
-                     post_id = post_resp['id']
-                     
-                     # Create Payment Record
-                     payment_json = {
-                         "post_id": post_id,
-                         "screenshot_file_id": context.user_data['payment_screenshot_id']
-                     }
-                     # We need an endpoint for payment creation too or just do it in bot_create?
-                     # Let's simplify and assume bot_create handled it? No, it didn't.
-                     # I'll enable a /payments/ endpoint or just leave it abstract for now.
-                     
-                     # Notify Admins with Payload
-                     for admin_id in ADMIN_IDS:
-                         caption = (
-                             f"🆕 New Submission #{post_id}\n"
-                             f"📦 <b>{context.user_data['title']}</b>\n"
-                             f"💰 {context.user_data['price']} ETB\n"
-                             f"👤 @{username}\n\n"
-                             "<i>Review this post.</i>"
-                         )
-                         keyboard = [
-                             [
-                                 InlineKeyboardButton("✅ Approve", callback_data=f"approve_{post_id}"),
-                                 InlineKeyboardButton("❌ Reject", callback_data=f"reject_{post_id}")
-                             ]
-                         ]
-                         
-                         # Use local file to avoid "Document as Photo" error
-                         with open(payment_path, 'rb') as f:
-                             await context.bot.send_photo(
-                                 chat_id=admin_id, 
-                                 photo=f,
-                                 caption=caption,
-                                 parse_mode="HTML",
-                                 reply_markup=InlineKeyboardMarkup(keyboard)
-                             )
-                         
-                     await update.message.reply_text("✅ Post submitted successfully! Waiting for admin approval.")
-                 else:
-                     error_text = await resp.text()
-                     logging.error(f"Backend Error: {resp.status} - {error_text}")
-                     await update.message.reply_text(f"❌ Failed to create post on server. Status: {resp.status}, Error: {error_text}")
-
-        # Cleanup temp files
-        if os.path.exists(image_path): os.remove(image_path)
-        if os.path.exists(payment_path): os.remove(payment_path)
 
     except Exception as e:
         logging.error(f"Error submitting post: {e}")
