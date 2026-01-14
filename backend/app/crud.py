@@ -42,6 +42,7 @@ def create_post(db: Session, post: schemas.PostCreate, seller_id: int):
         description=post.description,
         images=post.images,
         contact_info=post.contact_info,
+        phone=post.phone,
         status="PENDING"
     )
     db.add(db_post)
