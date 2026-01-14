@@ -62,10 +62,6 @@ async def start(update: Update, context: ContextTypes.DEFAULT_TYPE):
         f"Hello {user.first_name}! Welcome to the Marketplace Bot.\nUse /sell to list a new item.",
         reply_markup=reply_cw
     )
-        # Fallback if URL is rejected (e.g. localhost)
-        await update.message.reply_text(
-            f"Hello {user.first_name}! Welcome to the Marketplace Bot.\nUse /sell to list a new item.\n\nOpen Store: {web_app_url}"
-        )
 
 async def sell(update: Update, context: ContextTypes.DEFAULT_TYPE):
     """Start selling flow"""
