@@ -36,3 +36,23 @@ app.mount("/static", StaticFiles(directory="static"), name="static")
 @app.get("/")
 def read_root():
     return {"message": "Welcome to Marketplace API"}
+
+@app.get("/seed_db")
+def seed_db():
+    from .database import SessionLocal
+    from . import models
+    db = SessionLocal()
+    categories = [
+        "Electronics", "Fashion", "Home & Garden", "Vehicles", 
+        "Real Estate", "Services", "Jobs", "Hobbies", "Other"
+    ]
+    added = []
+    for cat_name in categories:
+        exists = db.query(models.Category).filter(models.Category.name == cat_name).first()
+        if not exists:
+            db.add(models.Category(name=cat_name, active=True))
+            added.append(cat_name)
+    
+    db.commit()
+    db.close()
+    return {"message": "Seeding complete", "added": added}
