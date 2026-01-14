@@ -111,7 +111,20 @@ const ProductDetail = () => {
                             </div>
                             <div>
                                 <p className="text-sm font-semibold">Seller Info</p>
-                                <p className="text-sm text-gray-500">{post.contact_info} {post.phone && `| ${post.phone}`}</p>
+                                <p className="text-sm text-gray-500 flex items-center gap-1">
+                                    {post.contact_info ? (
+                                        <span>@{post.contact_info.replace('@', '')}</span>
+                                    ) : (
+                                        <span className="italic text-gray-400">No Username</span>
+                                    )}
+
+                                    {post.phone && (
+                                        <>
+                                            <span className="mx-1">•</span>
+                                            <span>{post.phone}</span>
+                                        </>
+                                    )}
+                                </p>
                             </div>
                         </div>
 
