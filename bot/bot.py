@@ -34,15 +34,34 @@ async def start(update: Update, context: ContextTypes.DEFAULT_TYPE):
         safe_url = web_app_url.replace("localhost", "127.0.0.1")
         button = InlineKeyboardButton("🛍️ Open Store (Browser)", url=safe_url)
         
-    keyboard = [[button]]
-    reply_markup = InlineKeyboardMarkup(keyboard)
+    from telegram import MenuButtonWebApp, WebAppInfo, ReplyKeyboardMarkup, KeyboardButton
 
-    try:
-        await update.message.reply_text(
-            f"Hello {user.first_name}! Welcome to the Marketplace Bot.\nUse /sell to list a new item.",
-            reply_markup=reply_markup
+    # 1. Set Persistent "Menu Button" (Bottom Left)
+    if web_app_url.startswith("https"):
+        await context.bot.set_chat_menu_button(
+            chat_id=update.effective_chat.id,
+            menu_button=MenuButtonWebApp(text="Shop Now", web_app=WebAppInfo(url=web_app_url))
         )
-    except Exception:
+
+    # 2. Set Persistent Keyboard (Input Area) -> "Open Store" and "Sell Item"
+    # WebApp only works in ReplyKeyboard if expected, but usually Inline is better for WebApps invoked from chat.
+    # However, user wants "always shown". A ReplyKeyboard is the best way.
+    # Note: WebApp buttons in ReplyMarkup are supported.
+    
+    reply_cw = None
+    if web_app_url.startswith("https"):
+        # Persistent Bottom Keyboard
+        kb = [
+            [KeyboardButton("🛍️ Open Store", web_app=WebAppInfo(url=web_app_url))],
+            [KeyboardButton("➕ Sell Item")] # We can handle text "➕ Sell Item" to trigger /sell
+        ]
+        reply_cw = ReplyKeyboardMarkup(kb, resize_keyboard=True, persistent=True)
+    
+    # Send Welcome Message
+    await update.message.reply_text(
+        f"Hello {user.first_name}! Welcome to the Marketplace Bot.\nUse /sell to list a new item.",
+        reply_markup=reply_cw
+    )
         # Fallback if URL is rejected (e.g. localhost)
         await update.message.reply_text(
             f"Hello {user.first_name}! Welcome to the Marketplace Bot.\nUse /sell to list a new item.\n\nOpen Store: {web_app_url}"
@@ -170,9 +189,9 @@ async def payment(update: Update, context: ContextTypes.DEFAULT_TYPE):
                     data = aiohttp.FormData()
                     data.add_field('file', f, filename=image_path, content_type='image/jpeg')
                     async with session.post(f"{BACKEND_URL}/upload/", data=data) as resp:
-                        if resp.status == 200:
                             res_json = await resp.json()
-                            product_image_url = res_json['url'] # Store relative URL
+                            # Store FULL URL so frontend doesn't need to guess
+                            product_image_url = f"{BACKEND_URL}{res_json['url']}"
         
         # 2. Upload Payment Screenshot (download first)
         payment_file = await context.bot.get_file(context.user_data['payment_screenshot_id'])
@@ -286,19 +305,36 @@ async def admin_action(update: Update, context: ContextTypes.DEFAULT_TYPE):
         # Let's just use the `crud` directly? No, separate process.
         # I will update `admin.py` to allow X-Bot-Secret too.
         
+        # Helper to get post details for notification
+        async def get_post_details(pid):
+            async with session.get(f"{BACKEND_URL}/posts/{pid}") as r:
+                if r.status == 200: return await r.json()
+            return None
+
+        post_details = await get_post_details(post_id)
+        owner_id = post_details.get('telegram_id') if post_details else None
+
         if action == "approve":
             url = f"{BACKEND_URL}/admin/posts/{post_id}/approve"
             async with session.post(url, headers=headers) as resp:
                 if resp.status == 200:
                     await query.edit_message_caption(caption=f"{query.message.caption}\n\n✅ APPROVED")
-                    # Send to Public Channel (Placeholder channel ID)
-                    # await context.bot.send_photo(chat_id="@mychannel", ...)
+                    if owner_id:
+                        try:
+                            await context.bot.send_message(chat_id=owner_id, text=f"✅ Your post '{post_details['title']}' has been APPROVED and is now live in the store!")
+                        except Exception as e:
+                            logging.error(f"Failed to notify user {owner_id}: {e}")
+
         elif action == "reject":
-             # Ask for reason? For simplicity just reject default.
              url = f"{BACKEND_URL}/admin/posts/{post_id}/reject?reason=AdminRejected"
              async with session.post(url, headers=headers) as resp:
                 if resp.status == 200:
                      await query.edit_message_caption(caption=f"{query.message.caption}\n\n❌ REJECTED")
+                     if owner_id:
+                        try:
+                            await context.bot.send_message(chat_id=owner_id, text=f"❌ Your post '{post_details['title']}' has been REJECTED by the admin.")
+                        except Exception as e:
+                            logging.error(f"Failed to notify user {owner_id}: {e}")
 
 def main():
     import sys
@@ -329,6 +365,10 @@ def main():
     )
 
     application.add_handler(CommandHandler("start", start))
+    
+    # Handle "Sell Item" button text to trigger /sell
+    application.add_handler(MessageHandler(filters.Regex("^➕ Sell Item$"), sell))
+    
     application.add_handler(conv_handler)
     application.add_handler(CallbackQueryHandler(admin_action, pattern="^(approve|reject)_"))
 
