@@ -70,3 +70,29 @@ def migrate_phone():
             return {"message": "Migration successful: Added phone column"}
         except Exception as e:
             return {"message": f"Migration failed (maybe column exists): {e}"}
+
+import httpx
+from fastapi.responses import StreamingResponse
+
+@app.get("/proxy/image/{file_id}")
+async def proxy_telegram_image(file_id: str):
+    from .config import settings
+    
+    async with httpx.AsyncClient() as client:
+        # 1. Get File Path
+        res = await client.get(f"https://api.telegram.org/bot{settings.BOT_TOKEN}/getFile?file_id={file_id}")
+        if res.status_code != 200:
+             return {"error": "Telegram Error"}
+        
+        file_path = res.json()['result']['file_path']
+        
+        # 2. Stream content
+        file_url = f"https://api.telegram.org/file/bot{settings.BOT_TOKEN}/{file_path}"
+        
+        async def iterfile():
+            async with httpx.AsyncClient() as req:
+                async with req.stream("GET", file_url) as r:
+                    async for chunk in r.aiter_bytes():
+                        yield chunk
+                        
+        return StreamingResponse(iterfile(), media_type="image/jpeg")

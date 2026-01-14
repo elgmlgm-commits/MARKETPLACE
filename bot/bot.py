@@ -133,19 +133,15 @@ async def images(update: Update, context: ContextTypes.DEFAULT_TYPE):
 
         file = await context.bot.get_file(file_id)
         
-        # Download locally to temp
-        # Sanitize filename if needed, but for now simple unique name
-        file_path = f"img_{file_id}{name_suffix}"
-        
-        await file.download_to_drive(file_path)
-        
-        context.user_data['image_path'] = file_path
+        # We NO LONGER download to disk (Ephemeral Storage Issue).
+        # We just store the FILE ID and use the Proxy.
+        context.user_data['image_path'] = file_id # Store ID as path
         
         await update.message.reply_text("Image received. Enter Telegram Username (start with @) or send /skip if you don't have one:")
         return USERNAME
     except Exception as e:
         logging.error(f"Error handling image: {e}")
-        await update.message.reply_text(f"❌ Error processing image (Disk full?): {e}")
+        await update.message.reply_text(f"❌ Error processing image: {e}")
         return ConversationHandler.END
 
 async def username_state(update: Update, context: ContextTypes.DEFAULT_TYPE):
@@ -180,34 +176,101 @@ async def payment(update: Update, context: ContextTypes.DEFAULT_TYPE):
     await update.message.reply_text("Submitting your post...")
     
     try:
-        # Check if photo or document
+        # Pament Screenshot logic...
         if update.message.photo:
             file_id = update.message.photo[-1].file_id
-            name_suffix = ".jpg"
         elif update.message.document:
             file_id = update.message.document.file_id
-            name_suffix = f"_{update.message.document.file_name}" if update.message.document.file_name else ".jpg"
         else:
             await update.message.reply_text("Please send an image.")
             return PAYMENT
 
+        # Store ID for Admin Notification
+        context.user_data['payment_screenshot_id'] = file_id
+
+        # 1. Product Image: Construct Proxy URL
+        product_image_id = context.user_data.get('image_path')
+        product_image_url = f"/proxy/image/{product_image_id}" if product_image_id else ""
+        
+        # 3. Create Post
+        telegram_id = update.effective_user.id
+        username = update.effective_user.username
+        
+        post_data_json = {
+            "title": context.user_data['title'],
+            "price": context.user_data['price'],
+            "description": context.user_data['description'],
+            "images": [product_image_url],
+            "contact_info": context.user_data['contact_info'],
+            "phone": context.user_data.get('phone'),
+            "category_id": context.user_data['category_id']
+        }
+
+        async with aiohttp.ClientSession() as session:
+             async with session.post(
+                 f"{BACKEND_URL}/posts/bot_create",
+                 json=post_data_json,
+                 params={"telegram_id": telegram_id, "username": username or ""},
+                 headers={"X-Bot-Secret": os.getenv("BOT_SECRET", "supersecretbotkey")}
+             ) as resp:
+                 if resp.status == 200:
+                     post_resp = await resp.json()
+                     post_id = post_resp['id']
+                     
+                     # Notify Admins
+                     for admin_id in ADMIN_IDS:
+                         caption = (
+                             f"🆕 New Submission #{post_id}\n"
+                             f"📦 <b>{context.user_data['title']}</b>\n"
+                             f"💰 {context.user_data['price']} ETB\n"
+                             f"👤 @{username}\n\n"
+                             "<i>Review this post.</i>"
+                         )
+                         keyboard = [
+                             [
+                                 InlineKeyboardButton("✅ Approve", callback_data=f"approve_{post_id}"),
+                                 InlineKeyboardButton("❌ Reject", callback_data=f"reject_{post_id}")
+                             ]
+                         ]
+                         
+                         try:
+                             # Send payment screenshot directly using file_id
+                             await context.bot.send_photo(
+                                 chat_id=admin_id, 
+                                 photo=context.user_data['payment_screenshot_id'],
+                                 caption=caption,
+                                 parse_mode="HTML",
+                                 reply_markup=InlineKeyboardMarkup(keyboard)
+                             )
+                         except Exception as e:
+                             logging.error(f"Failed to send admin notification: {e}")
+                         
+                     await update.message.reply_text("✅ Post submitted successfully! Waiting for admin approval.\nUse /start to go back.")
+                 else:
+                     error_text = await resp.text()
+                     logging.error(f"Backend Error: {resp.status} - {error_text}")
+                     await update.message.reply_text(f"❌ Failed to create post on server. Status: {resp.status}, Error: {error_text}")
+
+        # No Cleanup needed (No temp files)
+
+    except Exception as e:
+        logging.error(f"Error submitting post: {e}")
+        await update.message.reply_text("❌ Failed to submit post.")
+
+    return ConversationHandler.END
 
         # Store ID for Admin Notification
         context.user_data['payment_screenshot_id'] = file_id
 
-        # 1. Upload Product Image
-        image_path = context.user_data.get('image_path')
-        product_image_url = "placeholder.jpg" # Fallback
-        
-        if image_path:
-            async with aiohttp.ClientSession() as session:
-                with open(image_path, 'rb') as f:
-                    data = aiohttp.FormData()
-                    data.add_field('file', f, filename=image_path, content_type='image/jpeg')
-                    async with session.post(f"{BACKEND_URL}/upload/", data=data) as resp:
-                            res_json = await resp.json()
-                            # Store FULL URL so frontend doesn't need to guess
-                            product_image_url = f"{BACKEND_URL}{res_json['url']}"
+        # 1. Product Image ID (No upload needed)
+        product_image_id = context.user_data.get('image_path')
+        # Format as Proxy URL or just ID? Backend stores "images" list. 
+        # If we store "file_id", Frontend won't know it's not a URL.
+        # Let's store the PROXY URL directly in the DB!
+        # URL = f"/proxy/image/{file_id}" -> but needs base URL.
+        # Or store "tg_file_id:XXXX".
+        # Let's store the FULL Proxy URL to make Frontend dumb.
+        product_image_url = f"/proxy/image/{product_image_id}"
         
         # 2. Upload Payment Screenshot (download first)
         payment_file = await context.bot.get_file(context.user_data['payment_screenshot_id'])
