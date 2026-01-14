@@ -141,7 +141,7 @@ async def images(update: Update, context: ContextTypes.DEFAULT_TYPE):
         
         context.user_data['image_path'] = file_path
         
-        await update.message.reply_text("Image received. Enter Telegram Username (start with @) or send /skip to use your own:")
+        await update.message.reply_text("Image received. Enter Telegram Username (start with @) or send /skip if you don't have one:")
         return USERNAME
     except Exception as e:
         logging.error(f"Error handling image: {e}")
@@ -151,20 +151,25 @@ async def images(update: Update, context: ContextTypes.DEFAULT_TYPE):
 async def username_state(update: Update, context: ContextTypes.DEFAULT_TYPE):
     text = update.message.text
     if text == '/skip':
+        # Use simple logic: if they have one, use it. If not, empty string.
         username = update.effective_user.username
+        context.user_data['contact_info'] = username if username else ""
         if not username:
-            await update.message.reply_text("You don't have a username set. Please enter one manually:")
-            return USERNAME
-        context.user_data['contact_info'] = username
+             await update.message.reply_text("No username found. Detailed contact info will rely on Phone Number.")
     else:
         # Normalize: ensure no @, only raw username
         context.user_data['contact_info'] = text.replace('@', '')
     
-    await update.message.reply_text("Enter Phone Number:")
+    await update.message.reply_text("Enter Phone Number (Required):")
     return PHONE
 
 async def phone_state(update: Update, context: ContextTypes.DEFAULT_TYPE):
-    context.user_data['phone'] = update.message.text
+    phone = update.message.text
+    if not phone or len(phone) < 9:
+         await update.message.reply_text("Please enter a valid phone number (e.g. 0911223344):")
+         return PHONE
+         
+    context.user_data['phone'] = phone
     await update.message.reply_text(
         "Almost done! Please pay 100 ETB to Account: 1000123456789 (CBE).\n"
         "Then upload the payment screenshot."
