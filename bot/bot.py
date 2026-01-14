@@ -207,7 +207,7 @@ async def payment(update: Update, context: ContextTypes.DEFAULT_TYPE):
                  f"{BACKEND_URL}/posts/bot_create",
                  json=post_data_json,
                  params={"telegram_id": telegram_id, "username": username or ""},
-                 headers={"X-Bot-Secret": "supersecretbotkey"}
+                 headers={"X-Bot-Secret": os.getenv("BOT_SECRET", "supersecretbotkey")}
              ) as resp:
                  if resp.status == 200:
                      post_resp = await resp.json()
