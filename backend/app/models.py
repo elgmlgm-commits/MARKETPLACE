@@ -1,0 +1,53 @@
+from sqlalchemy import Column, Integer, String, Text, Boolean, ForeignKey, DateTime, Float, JSON
+from sqlalchemy.orm import relationship
+from sqlalchemy.sql import func
+from .database import Base
+
+class User(Base):
+    __tablename__ = "users"
+    
+    id = Column(Integer, primary_key=True, index=True)
+    telegram_id = Column(Integer, unique=True, index=True)
+    username = Column(String, nullable=True)
+    role = Column(String, default="user") # user, seller, admin
+    is_blocked = Column(Boolean, default=False)
+    created_at = Column(DateTime(timezone=True), server_default=func.now())
+
+class Category(Base):
+    __tablename__ = "categories"
+    
+    id = Column(Integer, primary_key=True, index=True)
+    name = Column(String, unique=True, index=True)
+    active = Column(Boolean, default=True)
+
+class Post(Base):
+    __tablename__ = "posts"
+    
+    id = Column(Integer, primary_key=True, index=True)
+    seller_id = Column(Integer, ForeignKey("users.id"))
+    category_id = Column(Integer, ForeignKey("categories.id"))
+    title = Column(String)
+    price = Column(Float)
+    description = Column(Text)
+    images = Column(JSON) # List of image URLs/File IDs
+    contact_info = Column(String)
+    status = Column(String, default="PENDING") # PENDING, APPROVED, REJECTED
+    rejection_reason = Column(String, nullable=True)
+    channel_message_id = Column(Integer, nullable=True)
+    created_at = Column(DateTime(timezone=True), server_default=func.now())
+    updated_at = Column(DateTime(timezone=True), onupdate=func.now())
+
+    seller = relationship("User", backref="posts")
+    category = relationship("Category", backref="posts")
+    payment = relationship("Payment", back_populates="post", uselist=False)
+
+class Payment(Base):
+    __tablename__ = "payments"
+    
+    id = Column(Integer, primary_key=True, index=True)
+    post_id = Column(Integer, ForeignKey("posts.id"))
+    screenshot_file_id = Column(String) # Telegram File ID
+    verified_by_admin_id = Column(Integer, ForeignKey("users.id"), nullable=True)
+    verified_at = Column(DateTime(timezone=True), nullable=True)
+
+    post = relationship("Post", back_populates="payment")

@@ -1,0 +1,95 @@
+from sqlalchemy.orm import Session
+from . import models, schemas
+from typing import List, Optional
+
+# User
+def get_user_by_telegram_id(db: Session, telegram_id: int):
+    return db.query(models.User).filter(models.User.telegram_id == telegram_id).first()
+
+def create_user(db: Session, user: schemas.UserCreate):
+    db_user = models.User(
+        telegram_id=user.telegram_id,
+        username=user.username,
+        role=user.role
+    )
+    db.add(db_user)
+    db.commit()
+    db.refresh(db_user)
+    return db_user
+
+# Category
+def get_categories(db: Session, active_only: bool = True):
+    query = db.query(models.Category)
+    if active_only:
+        query = query.filter(models.Category.active == True)
+    return query.all()
+
+def create_category(db: Session, category: schemas.CategoryCreate):
+    db_cat = models.Category(name=category.name, active=category.active)
+    db.add(db_cat)
+    db.commit()
+    db.refresh(db_cat)
+    return db_cat
+
+# Post
+def create_post(db: Session, post: schemas.PostCreate, seller_id: int):
+    # Create the post
+    db_post = models.Post(
+        seller_id=seller_id,
+        category_id=post.category_id,
+        title=post.title,
+        price=post.price,
+        description=post.description,
+        images=post.images,
+        contact_info=post.contact_info,
+        status="PENDING"
+    )
+    db.add(db_post)
+    db.commit()
+    db.refresh(db_post)
+    return db_post
+
+def get_posts(
+    db: Session, 
+    category_id: Optional[int] = None, 
+    seller_id: Optional[int] = None, 
+    status: Optional[str] = "APPROVED",
+    limit: int = 20, 
+    skip: int = 0
+):
+    query = db.query(models.Post)
+    
+    if status:
+        query = query.filter(models.Post.status == status)
+    if category_id:
+        query = query.filter(models.Post.category_id == category_id)
+    if seller_id:
+        query = query.filter(models.Post.seller_id == seller_id)
+        
+    return query.order_by(models.Post.created_at.desc()).offset(skip).limit(limit).all()
+
+def get_post(db: Session, post_id: int):
+    return db.query(models.Post).filter(models.Post.id == post_id).first()
+
+def update_post_status(db: Session, post_id: int, status: str, reason: str = None, channel_id: int = None):
+    post = get_post(db, post_id)
+    if post:
+        post.status = status
+        if reason:
+            post.rejection_reason = reason
+        if channel_id:
+            post.channel_message_id = channel_id
+        db.commit()
+        db.refresh(post)
+    return post
+
+# Payment
+def create_payment(db: Session, payment: schemas.PaymentCreate):
+    db_payment = models.Payment(
+        post_id=payment.post_id,
+        screenshot_file_id=payment.screenshot_file_id
+    )
+    db.add(db_payment)
+    db.commit()
+    db.refresh(db_payment)
+    return db_payment

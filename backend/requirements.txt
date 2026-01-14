@@ -1,0 +1,13 @@
+fastapi
+uvicorn
+sqlalchemy
+pydantic
+pydantic-settings
+python-telegram-bot
+python-multipart
+python-jose[cryptography]
+passlib[bcrypt]
+httpx
+alembic
+psycopg2-binary
+aiosqlite

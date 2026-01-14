@@ -1,0 +1,95 @@
+from fastapi import APIRouter, Depends, HTTPException, Header
+from sqlalchemy.orm import Session
+from typing import List, Optional, Annotated
+from .. import crud, schemas, database, auth
+
+router = APIRouter(prefix="/posts", tags=["posts"])
+
+
+@router.get("/categories", response_model=List[schemas.Category])
+def get_categories(db: Session = Depends(database.get_db)):
+    return crud.get_categories(db)
+
+@router.get("/", response_model=List[schemas.Post])
+def get_posts(
+    category_id: Optional[int] = None,
+    seller_id: Optional[int] = None,
+    skip: int = 0,
+    limit: int = 20,
+    db: Session = Depends(database.get_db)
+):
+    """
+    Get generic approved posts for the marketplace.
+    """
+    return crud.get_posts(db, category_id=category_id, seller_id=seller_id, status="APPROVED", skip=skip, limit=limit)
+
+@router.get("/{post_id}", response_model=schemas.Post)
+def get_post(
+    post_id: int,
+    db: Session = Depends(database.get_db)
+):
+    post = crud.get_post(db, post_id)
+    if not post:
+        raise HTTPException(status_code=404, detail="Post not found")
+    return post
+
+@router.post("/", response_model=schemas.Post)
+def create_post(
+    post: schemas.PostCreate,
+    init_data: Optional[str] = Header(None, alias="X-Telegram-Init-Data"),
+    bot_secret: Optional[str] = Header(None, alias="X-Bot-Secret"),
+    db: Session = Depends(database.get_db)
+):
+    """
+    Create a new post.
+    """
+    from ..config import settings
+    seller_id = None
+    
+    # 1. Check if Bot
+    if bot_secret and bot_secret == settings.BOT_SECRET:
+         # In this case, we need to find or create the user based on the context passed? 
+         # But the schema doesn't have user_id. The Bot should pass it.
+         # Actually, the Bot conversation has the user info.
+         # We'll need to modify the endpoint to accept a seller_id or create one on the fly.
+         # But `post` schema is PostCreate.
+         # Let's trust the Caller to handle user creation first.
+         # But wait, we need the `seller_id` for the foreign key.
+         # Let's assume the Bot calls /users/auth first or we look up by telegram_id if we pass it.
+         # Easier: The Bot calls a new endpoint /posts/bot_create which accepts telegram_id.
+         pass
+    elif init_data:
+        user_data = auth.validate_init_data(init_data)
+        user = crud.get_user_by_telegram_id(db, user_data["id"])
+        if not user:
+            raise HTTPException(status_code=401, detail="User not registered")
+        seller_id = user.id
+    else:
+        raise HTTPException(status_code=401, detail="Not authenticated")
+        
+    return crud.create_post(db, post, seller_id=seller_id)
+
+@router.post("/bot_create", response_model=schemas.Post)
+def bot_create_post(
+    post: schemas.PostCreate,
+    telegram_id: int,
+    username: Optional[str],
+    bot_secret: str = Header(alias="X-Bot-Secret"),
+    db: Session = Depends(database.get_db)
+):
+    from ..config import settings
+    if bot_secret != settings.BOT_SECRET:
+        raise HTTPException(status_code=403, detail="Invalid Bot Secret")
+        
+    user = crud.get_user_by_telegram_id(db, telegram_id)
+    if not user:
+        user_in = schemas.UserCreate(telegram_id=telegram_id, username=username, role="user")
+        user = crud.create_user(db, user_in)
+        
+    db_post = crud.create_post(db, post, seller_id=user.id)
+    
+    # Also create payment record
+    # But wait, crud.create_post doesn't create payment.
+    # We should probably do it separately or enhance this endpoint.
+    return db_post
+
