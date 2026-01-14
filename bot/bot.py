@@ -24,6 +24,7 @@ async def start(update: Update, context: ContextTypes.DEFAULT_TYPE):
     """/start command"""
     user = update.effective_user
     web_app_url = os.getenv("FRONTEND_URL", "http://localhost:5173")
+    logging.info(f"DEBUG: Web App URL is: {web_app_url}")
     
     if web_app_url.startswith("https"):
         button = InlineKeyboardButton("🛍️ Open Store", web_app={"url": web_app_url})
