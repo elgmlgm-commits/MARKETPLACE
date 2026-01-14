@@ -250,7 +250,9 @@ async def payment(update: Update, context: ContextTypes.DEFAULT_TYPE):
                          
                      await update.message.reply_text("✅ Post submitted successfully! Waiting for admin approval.")
                  else:
-                     await update.message.reply_text("❌ Failed to create post on server.")
+                     error_text = await resp.text()
+                     logging.error(f"Backend Error: {resp.status} - {error_text}")
+                     await update.message.reply_text(f"❌ Failed to create post on server. Status: {resp.status}, Error: {error_text}")
 
         # Cleanup temp files
         if os.path.exists(image_path): os.remove(image_path)
