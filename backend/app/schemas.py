@@ -56,6 +56,7 @@ class PostBase(BaseModel):
     description: str
     images: List[str]
     contact_info: str
+    phone: Optional[str] = None
     category_id: int
 
 class PostCreate(PostBase):

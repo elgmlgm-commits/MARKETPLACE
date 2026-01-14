@@ -18,7 +18,7 @@ BACKEND_URL = os.getenv("BACKEND_URL", "http://localhost:8000")
 ADMIN_IDS = [int(x.strip()) for x in os.getenv("ADMIN_IDS", "").split(",") if x.strip()]
 
 # States
-CATEGORY, TITLE, PRICE, DESCRIPTION, IMAGES, CONTACT, PAYMENT = range(7)
+CATEGORY, TITLE, PRICE, DESCRIPTION, IMAGES, USERNAME, PHONE, PAYMENT = range(8)
 
 async def start(update: Update, context: ContextTypes.DEFAULT_TYPE):
     """/start command"""
@@ -141,8 +141,8 @@ async def images(update: Update, context: ContextTypes.DEFAULT_TYPE):
         
         context.user_data['image_path'] = file_path
         
-        await update.message.reply_text("Image received. Enter Contact Info (e.g., @username or phone):")
-        return CONTACT
+        await update.message.reply_text("Image received. Enter Telegram Username (start with @) or send /skip to use your own:")
+        return USERNAME
     except Exception as e:
         logging.error(f"Error handling image: {e}")
         await update.message.reply_text(f"❌ Error processing image (Disk full?): {e}")
@@ -214,6 +214,7 @@ async def payment(update: Update, context: ContextTypes.DEFAULT_TYPE):
             "description": context.user_data['description'],
             "images": [product_image_url],
             "contact_info": context.user_data['contact_info'],
+            "phone": context.user_data.get('phone'),
             "category_id": context.user_data['category_id']
         }
 
@@ -354,7 +355,8 @@ def main():
             PRICE: [MessageHandler(filters.TEXT & ~filters.COMMAND, price)],
             DESCRIPTION: [MessageHandler(filters.TEXT & ~filters.COMMAND, description)],
             IMAGES: [MessageHandler(filters.PHOTO | filters.Document.IMAGE, images)],
-            CONTACT: [MessageHandler(filters.TEXT & ~filters.COMMAND, contact)],
+            USERNAME: [MessageHandler(filters.TEXT & ~filters.COMMAND, username_state), CommandHandler('skip', username_state)],
+            PHONE: [MessageHandler(filters.TEXT & ~filters.COMMAND, phone_state)],
             PAYMENT: [MessageHandler(filters.PHOTO | filters.Document.IMAGE, payment)],
         },
         fallbacks=[CommandHandler('cancel', cancel)],

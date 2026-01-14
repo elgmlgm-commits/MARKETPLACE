@@ -55,4 +55,18 @@ def seed_db():
     
     db.commit()
     db.close()
+    db.commit()
+    db.close()
     return {"message": "Seeding complete", "added": added}
+
+@app.get("/migrate_phone")
+def migrate_phone():
+    from sqlalchemy import text
+    from .database import engine
+    with engine.connect() as conn:
+        try:
+            conn.execute(text("ALTER TABLE posts ADD COLUMN phone VARCHAR"))
+            conn.commit()
+            return {"message": "Migration successful: Added phone column"}
+        except Exception as e:
+            return {"message": f"Migration failed (maybe column exists): {e}"}

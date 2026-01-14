@@ -70,13 +70,22 @@ const ProductDetail = () => {
                 </div>
             </div>
 
-            <div className="fixed bottom-0 left-0 right-0 p-4 bg-white dark:bg-zinc-900 border-t border-gray-200 dark:border-zinc-800">
-                <a href={post.contact_info.includes('@') ? `https://t.me/${post.contact_info.replace('@', '')}` : '#'}
-                    target="_blank"
-                    className="block w-full text-center btn btn-primary py-3 text-lg"
-                >
-                    Contact Seller
-                </a>
+            <div className="fixed bottom-0 left-0 right-0 p-4 bg-white dark:bg-zinc-900 border-t border-gray-200 dark:border-zinc-800 flex gap-3">
+                {post.contact_info && (
+                    <a href={`https://t.me/${post.contact_info.replace('@', '').replace('https://t.me/', '')}`}
+                        target="_blank"
+                        className="flex-1 block text-center btn btn-primary py-3 text-lg bg-blue-500 hover:bg-blue-600"
+                    >
+                        Chat
+                    </a>
+                )}
+                {post.phone && (
+                    <a href={`tel:${post.phone}`}
+                        className="flex-1 block text-center btn btn-primary py-3 text-lg bg-green-500 hover:bg-green-600"
+                    >
+                        Call
+                    </a>
+                )}
             </div>
         </div>
     );
