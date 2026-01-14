@@ -1,11 +1,11 @@
 import React, { useEffect, useState } from 'react';
-import { useParams, Link } from 'react-router-dom';
+import { useParams, Link, useNavigate } from 'react-router-dom';
 import api, { API_URL } from '../lib/api';
 import { ArrowLeft, User } from 'lucide-react';
 
 const ProductDetail = () => {
     const { id } = useParams();
-    const navigate = import('react-router-dom').useNavigate(); // Hook might need import
+    const navigate = useNavigate();
     const [post, setPost] = useState(null);
     const [loading, setLoading] = useState(true);
     const [isOwner, setIsOwner] = useState(false);
