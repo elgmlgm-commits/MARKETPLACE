@@ -277,7 +277,7 @@ async def admin_action(update: Update, context: ContextTypes.DEFAULT_TYPE):
     post_id = int(post_id)
     
     async with aiohttp.ClientSession() as session:
-        headers = {"X-Bot-Secret": "supersecretbotkey"} # Admin actions via bot also trusted
+        headers = {"X-Bot-Secret": os.getenv("BOT_SECRET", "supersecretbotkey")}
         # Actually Admin routes require initData usually, but we are the Bot.
         # We should add a "Bot Admin" endpoint or reuse the header idea.
         # But wait, the admin endpoints in `admin.py` require initData.
@@ -307,6 +307,10 @@ def main():
     # Fix for aiodns/aiohttp on Windows
     if sys.platform == 'win32':
         asyncio.set_event_loop_policy(asyncio.WindowsSelectorEventLoopPolicy())
+
+    # Debug Secret Loading
+    secret = os.getenv("BOT_SECRET", "NOT_SET")
+    logging.info(f"DEBUG: Loaded BOT_SECRET prefix: {secret[:4]}...")
 
     application = Application.builder().token(BOT_TOKEN).build()
 
