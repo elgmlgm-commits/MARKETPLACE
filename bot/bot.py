@@ -148,8 +148,23 @@ async def images(update: Update, context: ContextTypes.DEFAULT_TYPE):
         await update.message.reply_text(f"❌ Error processing image (Disk full?): {e}")
         return ConversationHandler.END
 
-async def contact(update: Update, context: ContextTypes.DEFAULT_TYPE):
-    context.user_data['contact_info'] = update.message.text
+async def username_state(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    text = update.message.text
+    if text == '/skip':
+        username = update.effective_user.username
+        if not username:
+            await update.message.reply_text("You don't have a username set. Please enter one manually:")
+            return USERNAME
+        context.user_data['contact_info'] = username
+    else:
+        # Normalize: ensure no @, only raw username
+        context.user_data['contact_info'] = text.replace('@', '')
+    
+    await update.message.reply_text("Enter Phone Number:")
+    return PHONE
+
+async def phone_state(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    context.user_data['phone'] = update.message.text
     await update.message.reply_text(
         "Almost done! Please pay 100 ETB to Account: 1000123456789 (CBE).\n"
         "Then upload the payment screenshot."
