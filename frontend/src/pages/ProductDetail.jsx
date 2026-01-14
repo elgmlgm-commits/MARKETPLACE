@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { useParams, Link } from 'react-router-dom';
-import api from '../lib/api';
+import api, { API_URL } from '../lib/api';
 import { ArrowLeft, User } from 'lucide-react';
 
 const ProductDetail = () => {
@@ -30,6 +30,11 @@ const ProductDetail = () => {
     if (loading) return <div className="p-4 text-center">Loading...</div>;
     if (!post) return <div className="p-4 text-center">Item not found.</div>;
 
+    let imageUrl = post.images?.[0];
+    if (imageUrl && !imageUrl.startsWith('http')) {
+        imageUrl = `${API_URL}${imageUrl}`;
+    }
+
     return (
         <div className="pb-20">
             <div className="relative">
@@ -37,7 +42,7 @@ const ProductDetail = () => {
                     <ArrowLeft size={20} />
                 </Link>
                 <div className="aspect-square bg-gray-200">
-                    {post.images?.[0] && <img src={post.images[0]} className="w-full h-full object-cover" />}
+                    {imageUrl && <img src={imageUrl} className="w-full h-full object-cover" />}
                 </div>
             </div>
 

@@ -1,8 +1,14 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
 
+import { API_URL } from '../lib/api';
+
 const ProductCard = ({ post }) => {
-    const imageUrl = post.images && post.images.length > 0 ? post.images[0] : null;
+    let imageUrl = post.images && post.images.length > 0 ? post.images[0] : null;
+
+    if (imageUrl && !imageUrl.startsWith('http')) {
+        imageUrl = `${API_URL}${imageUrl}`;
+    }
 
     return (
         <Link to={`/product/${post.id}`} className="card block hover:no-underline p-0 overflow-hidden group">
