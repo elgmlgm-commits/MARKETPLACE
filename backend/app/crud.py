@@ -84,12 +84,28 @@ def update_post_status(db: Session, post_id: int, status: str, reason: str = Non
     return post
 
 # Payment
-def create_payment(db: Session, payment: schemas.PaymentCreate):
-    db_payment = models.Payment(
-        post_id=payment.post_id,
-        screenshot_file_id=payment.screenshot_file_id
-    )
     db.add(db_payment)
     db.commit()
     db.refresh(db_payment)
     return db_payment
+
+def update_post(db: Session, post_id: int, updates: schemas.PostUpdate):
+    post = get_post(db, post_id)
+    if not post:
+        return None
+    
+    update_data = updates.dict(exclude_unset=True)
+    for key, value in update_data.items():
+        setattr(post, key, value)
+    
+    db.commit()
+    db.refresh(post)
+    return post
+
+def delete_post(db: Session, post_id: int):
+    post = get_post(db, post_id)
+    if post:
+        db.delete(post)
+        db.commit()
+        return True
+    return False

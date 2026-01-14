@@ -5,27 +5,55 @@ import { ArrowLeft, User } from 'lucide-react';
 
 const ProductDetail = () => {
     const { id } = useParams();
+    const navigate = import('react-router-dom').useNavigate(); // Hook might need import
     const [post, setPost] = useState(null);
     const [loading, setLoading] = useState(true);
+    const [isOwner, setIsOwner] = useState(false);
+
+    // Edit State
+    const [isEditing, setIsEditing] = useState(false);
+    const [formData, setFormData] = useState({});
 
     useEffect(() => {
-        // In a real app we would have a specific endpoint for detail: /posts/{id}
-        // I need to implement that or filter from list?
-        // I implemented crud.get_post but not an endpoint for single post by ID specifically for public?
-        // Wait, `get_posts` returns list. I didn't add route for single post in `posts.py`!
-        // I will add it now or just fetch list and find? 
-        // Fetching list is inefficient. I will add the route in next step.
-        // For now, I will assume the endpoint exists: GET /posts/{id}
-
         api.get(`/posts/${id}`).then(res => {
-            // Oh wait, I didn't make the route yet! 
-            // I'll stick to a placeholder or assume I'll fix it.
-            // I will fix the backend in the next turn.
             setPost(res.data);
+            setFormData({
+                title: res.data.title,
+                price: res.data.price,
+                description: res.data.description,
+                phone: res.data.phone
+            });
+
+            // Check ownership
+            const tgUser = window.Telegram?.WebApp?.initDataUnsafe?.user;
+            if (tgUser && res.data.seller?.telegram_id === tgUser.id) {
+                setIsOwner(true);
+            }
         }).catch(e => {
             console.error(e);
         }).finally(() => setLoading(false));
     }, [id]);
+
+    const handleUpdate = async () => {
+        try {
+            const res = await api.put(`/posts/${id}`, formData);
+            setPost(res.data);
+            setIsEditing(false);
+        } catch (e) {
+            alert("Failed to update: " + e.message);
+        }
+    };
+
+    const handleDelete = async () => {
+        if (!confirm("Are you sure you want to delete this listing?")) return;
+        try {
+            await api.delete(`/posts/${id}`);
+            // navigate('/'); // Need to import useNavigate properly
+            window.location.href = '/';
+        } catch (e) {
+            alert("Failed to delete: " + e.message);
+        }
+    };
 
     if (loading) return <div className="p-4 text-center">Loading...</div>;
     if (!post) return <div className="p-4 text-center">Item not found.</div>;
@@ -41,52 +69,81 @@ const ProductDetail = () => {
                 <Link to="/" className="absolute top-4 left-4 z-10 bg-white/50 p-2 rounded-full backdrop-blur-md">
                     <ArrowLeft size={20} />
                 </Link>
+
+                {isOwner && !isEditing && (
+                    <div className="absolute top-4 right-4 z-10 flex gap-2">
+                        <button onClick={() => setIsEditing(true)} className="bg-white/90 p-2 rounded-full shadow text-blue-600">
+                            Edit
+                        </button>
+                        <button onClick={handleDelete} className="bg-white/90 p-2 rounded-full shadow text-red-600">
+                            Del
+                        </button>
+                    </div>
+                )}
+
                 <div className="aspect-square bg-gray-200">
                     {imageUrl && <img src={imageUrl} className="w-full h-full object-cover" />}
                 </div>
             </div>
 
             <div className="p-5">
-                <div className="flex justify-between items-start">
-                    <h1 className="text-2xl font-bold">{post.title}</h1>
-                    <span className="text-xl font-bold text-blue-600">{post.price} ETB</span>
-                </div>
-
-                <div className="mt-4 flex items-center gap-3 p-3 bg-gray-100 dark:bg-zinc-800 rounded-lg">
-                    <div className="w-10 h-10 bg-gray-300 rounded-full flex items-center justify-center">
-                        <User size={20} />
+                {isEditing ? (
+                    <div className="space-y-3">
+                        <input className="w-full border p-2 rounded" value={formData.title} onChange={e => setFormData({ ...formData, title: e.target.value })} placeholder="Title" />
+                        <input className="w-full border p-2 rounded" type="number" value={formData.price} onChange={e => setFormData({ ...formData, price: parseFloat(e.target.value) })} placeholder="Price" />
+                        <textarea className="w-full border p-2 rounded" value={formData.description} onChange={e => setFormData({ ...formData, description: e.target.value })} placeholder="Description" rows={4} />
+                        <input className="w-full border p-2 rounded" value={formData.phone || ''} onChange={e => setFormData({ ...formData, phone: e.target.value })} placeholder="Phone" />
+                        <div className="flex gap-2">
+                            <button onClick={handleUpdate} className="bg-green-600 text-white px-4 py-2 rounded flex-1">Save</button>
+                            <button onClick={() => setIsEditing(false)} className="bg-gray-500 text-white px-4 py-2 rounded flex-1">Cancel</button>
+                        </div>
                     </div>
-                    <div>
-                        <p className="text-sm font-semibold">Seller Info</p>
-                        <p className="text-sm text-gray-500">{post.contact_info}</p>
-                    </div>
-                </div>
+                ) : (
+                    <>
+                        <div className="flex justify-between items-start">
+                            <h1 className="text-2xl font-bold">{post.title}</h1>
+                            <span className="text-xl font-bold text-blue-600">{post.price} ETB</span>
+                        </div>
 
-                <div className="mt-6">
-                    <h3 className="font-semibold mb-2">Description</h3>
-                    <p className="text-gray-600 dark:text-gray-300 leading-relaxed whitespace-pre-wrap">
-                        {post.description}
-                    </p>
-                </div>
-            </div>
+                        <div className="mt-4 flex items-center gap-3 p-3 bg-gray-100 dark:bg-zinc-800 rounded-lg">
+                            <div className="w-10 h-10 bg-gray-300 rounded-full flex items-center justify-center">
+                                <User size={20} />
+                            </div>
+                            <div>
+                                <p className="text-sm font-semibold">Seller Info</p>
+                                <p className="text-sm text-gray-500">{post.contact_info} {post.phone && `| ${post.phone}`}</p>
+                            </div>
+                        </div>
 
-            <div className="fixed bottom-0 left-0 right-0 p-4 bg-white dark:bg-zinc-900 border-t border-gray-200 dark:border-zinc-800 flex gap-3">
-                {post.contact_info && (
-                    <a href={`https://t.me/${post.contact_info.replace('@', '').replace('https://t.me/', '')}`}
-                        target="_blank"
-                        className="flex-1 block text-center btn btn-primary py-3 text-lg bg-blue-500 hover:bg-blue-600"
-                    >
-                        Chat
-                    </a>
-                )}
-                {post.phone && (
-                    <a href={`tel:${post.phone}`}
-                        className="flex-1 block text-center btn btn-primary py-3 text-lg bg-green-500 hover:bg-green-600"
-                    >
-                        Call
-                    </a>
+                        <div className="mt-6">
+                            <h3 className="font-semibold mb-2">Description</h3>
+                            <p className="text-gray-600 dark:text-gray-300 leading-relaxed whitespace-pre-wrap">
+                                {post.description}
+                            </p>
+                        </div>
+                    </>
                 )}
             </div>
+
+            {!isEditing && (
+                <div className="fixed bottom-0 left-0 right-0 p-4 bg-white dark:bg-zinc-900 border-t border-gray-200 dark:border-zinc-800 flex gap-3">
+                    {post.contact_info && (
+                        <a href={`https://t.me/${post.contact_info.replace('@', '').replace('https://t.me/', '')}`}
+                            target="_blank"
+                            className="flex-1 block text-center btn btn-primary py-3 text-lg bg-blue-500 hover:bg-blue-600"
+                        >
+                            Chat
+                        </a>
+                    )}
+                    {post.phone && (
+                        <a href={`tel:${post.phone}`}
+                            className="flex-1 block text-center btn btn-primary py-3 text-lg bg-green-500 hover:bg-green-600"
+                        >
+                            Call
+                        </a>
+                    )}
+                </div>
+            )}
         </div>
     );
 };

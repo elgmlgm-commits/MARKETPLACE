@@ -62,6 +62,14 @@ class PostBase(BaseModel):
 class PostCreate(PostBase):
     pass
 
+class PostUpdate(BaseModel):
+    title: Optional[str] = None
+    price: Optional[float] = None
+    description: Optional[str] = None
+    contact_info: Optional[str] = None
+    phone: Optional[str] = None
+    status: Optional[str] = None # Admin only really, but maybe seller can "close" it?
+
 class Post(PostBase):
     id: int
     seller_id: int

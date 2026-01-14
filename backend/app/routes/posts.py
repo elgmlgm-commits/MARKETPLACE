@@ -93,3 +93,51 @@ def bot_create_post(
     # We should probably do it separately or enhance this endpoint.
     return db_post
 
+@router.put("/{post_id}", response_model=schemas.Post)
+def update_post(
+    post_id: int,
+    updates: schemas.PostUpdate,
+    init_data: str = Header(..., alias="X-Telegram-Init-Data"),
+    db: Session = Depends(database.get_db)
+):
+    try:
+        user_data = auth.validate_init_data(init_data)
+        user = crud.get_user_by_telegram_id(db, user_data["id"])
+        if not user:
+            raise HTTPException(status_code=401, detail="User not found")
+            
+        post = crud.get_post(db, post_id)
+        if not post:
+            raise HTTPException(status_code=404, detail="Post not found")
+            
+        if post.seller_id != user.id and user.role != "admin":
+             raise HTTPException(status_code=403, detail="Not authorized")
+             
+        return crud.update_post(db, post_id, updates)
+    except Exception as e:
+         raise HTTPException(status_code=401, detail=str(e))
+
+@router.delete("/{post_id}")
+def delete_post(
+    post_id: int,
+    init_data: str = Header(..., alias="X-Telegram-Init-Data"),
+    db: Session = Depends(database.get_db)
+):
+    try:
+        user_data = auth.validate_init_data(init_data)
+        user = crud.get_user_by_telegram_id(db, user_data["id"])
+        if not user:
+            raise HTTPException(status_code=401, detail="User not found")
+            
+        post = crud.get_post(db, post_id)
+        if not post:
+            raise HTTPException(status_code=404, detail="Post not found")
+            
+        if post.seller_id != user.id and user.role != "admin":
+             raise HTTPException(status_code=403, detail="Not authorized")
+             
+        crud.delete_post(db, post_id)
+        return {"message": "Post deleted"}
+    except Exception as e:
+         raise HTTPException(status_code=401, detail=str(e))
+
