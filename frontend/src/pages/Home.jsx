@@ -2,24 +2,50 @@ import React, { useEffect, useState } from 'react';
 import api from '../lib/api';
 import ProductCard from '../components/ProductCard';
 
+import { Search, SlidersHorizontal, X } from 'lucide-react';
+
 const Home = () => {
     const [categories, setCategories] = useState([]);
     const [posts, setPosts] = useState([]);
     const [selectedCategory, setSelectedCategory] = useState(null);
     const [loading, setLoading] = useState(true);
 
+    // Search & Filter State
+    const [searchQuery, setSearchQuery] = useState("");
+    const [debouncedSearch, setDebouncedSearch] = useState("");
+    const [showFilters, setShowFilters] = useState(false);
+    const [priceRange, setPriceRange] = useState({ min: "", max: "" });
+
+    // Debounce Logic
+    useEffect(() => {
+        const handler = setTimeout(() => {
+            setDebouncedSearch(searchQuery);
+        }, 500); // 500ms debounce
+        return () => clearTimeout(handler);
+    }, [searchQuery]);
+
+    // Fetch Data on Change
     useEffect(() => {
         fetchData();
-    }, [selectedCategory]);
+    }, [selectedCategory, debouncedSearch, priceRange.min, priceRange.max]);
 
     const fetchData = async () => {
         setLoading(true);
         try {
-            const [catRes, postRes] = await Promise.all([
-                api.get('/posts/categories'),
-                api.get('/posts/', { params: { category_id: selectedCategory } })
-            ]);
-            setCategories(catRes.data);
+            // Build params
+            const params = {};
+            if (selectedCategory) params.category_id = selectedCategory;
+            if (debouncedSearch) params.search = debouncedSearch;
+            if (priceRange.min) params.min_price = priceRange.min;
+            if (priceRange.max) params.max_price = priceRange.max;
+
+            // Fetch Categories only once if empty
+            if (categories.length === 0) {
+                const catRes = await api.get('/posts/categories');
+                setCategories(catRes.data);
+            }
+
+            const postRes = await api.get('/posts/', { params });
             setPosts(postRes.data);
         } catch (error) {
             console.error("Error fetching data", error);
@@ -30,8 +56,52 @@ const Home = () => {
 
     return (
         <div className="p-4 max-w-lg mx-auto">
-            <header className="mb-6">
-                <h1 className="text-2xl font-bold bg-clip-text text-transparent bg-gradient-to-r from-blue-600 to-purple-600">Marketplace</h1>
+            <header className="mb-4">
+                <h1 className="text-2xl font-bold bg-clip-text text-transparent bg-gradient-to-r from-blue-600 to-purple-600 mb-4">Marketplace</h1>
+
+                {/* Search Bar */}
+                <div className="relative">
+                    <input
+                        type="text"
+                        placeholder="Search items..."
+                        value={searchQuery}
+                        onChange={(e) => setSearchQuery(e.target.value)}
+                        className="w-full pl-10 pr-10 py-3 bg-gray-100 dark:bg-zinc-800 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 transition-all"
+                    />
+                    <Search className="absolute left-3 top-3.5 text-gray-400" size={20} />
+
+                    <button
+                        onClick={() => setShowFilters(!showFilters)}
+                        className={`absolute right-3 top-3 p-1 rounded-md transition-colors ${showFilters ? 'bg-blue-100 text-blue-600' : 'text-gray-400 hover:bg-gray-200'}`}
+                    >
+                        <SlidersHorizontal size={18} />
+                    </button>
+                </div>
+
+                {/* Filters Panel */}
+                {showFilters && (
+                    <div className="mt-3 p-4 bg-gray-50 dark:bg-zinc-800/50 rounded-xl border border-gray-100 dark:border-zinc-700 space-y-3 animate-in fade-in slide-in-from-top-2">
+                        <div className="flex justify-between items-center">
+                            <span className="text-sm font-semibold text-gray-700 dark:text-gray-300">Price Range (ETB)</span>
+                        </div>
+                        <div className="flex gap-3">
+                            <input
+                                type="number"
+                                placeholder="Min"
+                                value={priceRange.min}
+                                onChange={(e) => setPriceRange({ ...priceRange, min: e.target.value })}
+                                className="w-1/2 p-2 bg-white dark:bg-zinc-800 border rounded-lg text-sm"
+                            />
+                            <input
+                                type="number"
+                                placeholder="Max"
+                                value={priceRange.max}
+                                onChange={(e) => setPriceRange({ ...priceRange, max: e.target.value })}
+                                className="w-1/2 p-2 bg-white dark:bg-zinc-800 border rounded-lg text-sm"
+                            />
+                        </div>
+                    </div>
+                )}
             </header>
 
             {/* Categories */}
@@ -70,7 +140,7 @@ const Home = () => {
 
             {posts.length === 0 && !loading && (
                 <div className="text-center py-10 text-gray-500">
-                    No items found.
+                    No items found matching your filters.
                 </div>
             )}
         </div>

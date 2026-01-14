@@ -16,6 +16,7 @@ logging.basicConfig(
 BOT_TOKEN = os.getenv("BOT_TOKEN")
 BACKEND_URL = os.getenv("BACKEND_URL", "http://localhost:8000")
 ADMIN_IDS = [int(x.strip()) for x in os.getenv("ADMIN_IDS", "").split(",") if x.strip()]
+CHANNEL_ID = os.getenv("CHANNEL_ID")
 
 # States
 CATEGORY, TITLE, PRICE, DESCRIPTION, IMAGES, USERNAME, PHONE, PAYMENT = range(8)
@@ -298,6 +299,41 @@ async def admin_action(update: Update, context: ContextTypes.DEFAULT_TYPE):
                             await context.bot.send_message(chat_id=owner_id, text=f"✅ Your post '{post_details['title']}' has been APPROVED and is now live in the store!")
                         except Exception as e:
                             logging.error(f"Failed to notify user {owner_id}: {e}")
+                    
+                    # Notify Channel (Broadcast)
+                    if CHANNEL_ID:
+                        try:
+                            # Extract file_id from proxy URL: /proxy/image/AgAC...
+                            # or just use the whole URL if it works? No, send_photo prefers file_id or http.
+                            # Localhost http won't work for Telegram servers.
+                            img_url = post_details.get('images', [])[0]
+                            file_id = img_url.split('/')[-1] if img_url else None
+                            
+                            if file_id:
+                                web_app_url = os.getenv("FRONTEND_URL", "http://localhost:5173")
+                                # Deep link to product? web_app_url + f"/product/{post_id}" ?
+                                # Telegram WebApp `start_param` is best but complex to setup right now.
+                                # Simple: Just open Store.
+                                
+                                channel_caption = (
+                                    f"✨ <b>New Arrival!</b>\n\n"
+                                    f"📦 <b>{post_details['title']}</b>\n"
+                                    f"💰 {post_details['price']} ETB\n\n"
+                                    f"<i>{post_details['description'][:100]}...</i>\n\n"
+                                    f"👇 Buy now in the store!"
+                                )
+                                
+                                kb = [[InlineKeyboardButton("🛍️ Shop Now", url=web_app_url)]]
+                                
+                                await context.bot.send_photo(
+                                    chat_id=CHANNEL_ID,
+                                    photo=file_id,
+                                    caption=channel_caption,
+                                    parse_mode="HTML",
+                                    reply_markup=InlineKeyboardMarkup(kb)
+                                )
+                        except Exception as e:
+                            logging.error(f"Failed to broadcast to channel: {e}")
 
         elif action == "reject":
              url = f"{BACKEND_URL}/admin/posts/{post_id}/reject?reason=AdminRejected"

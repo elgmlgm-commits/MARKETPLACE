@@ -14,6 +14,9 @@ def get_categories(db: Session = Depends(database.get_db)):
 def get_posts(
     category_id: Optional[int] = None,
     seller_id: Optional[int] = None,
+    search: Optional[str] = None,
+    min_price: Optional[float] = None,
+    max_price: Optional[float] = None,
     skip: int = 0,
     limit: int = 20,
     db: Session = Depends(database.get_db)
@@ -21,7 +24,17 @@ def get_posts(
     """
     Get generic approved posts for the marketplace.
     """
-    return crud.get_posts(db, category_id=category_id, seller_id=seller_id, status="APPROVED", skip=skip, limit=limit)
+    return crud.get_posts(
+        db, 
+        category_id=category_id, 
+        seller_id=seller_id, 
+        search=search,
+        min_price=min_price,
+        max_price=max_price,
+        status="APPROVED", 
+        skip=skip, 
+        limit=limit
+    )
 
 @router.get("/{post_id}", response_model=schemas.Post)
 def get_post(

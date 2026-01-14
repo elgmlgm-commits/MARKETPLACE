@@ -53,18 +53,30 @@ def get_posts(
     db: Session, 
     category_id: Optional[int] = None, 
     seller_id: Optional[int] = None, 
+    search: Optional[str] = None,
+    min_price: Optional[float] = None,
+    max_price: Optional[float] = None,
     status: Optional[str] = "APPROVED",
     limit: int = 20, 
     skip: int = 0
 ):
     query = db.query(models.Post)
     
-    if status:
+    if status and status != "ALL":
         query = query.filter(models.Post.status == status)
     if category_id:
         query = query.filter(models.Post.category_id == category_id)
     if seller_id:
         query = query.filter(models.Post.seller_id == seller_id)
+        
+    if search:
+        query = query.filter(models.Post.title.ilike(f"%{search}%"))
+        
+    if min_price is not None:
+        query = query.filter(models.Post.price >= min_price)
+        
+    if max_price is not None:
+        query = query.filter(models.Post.price <= max_price)
         
     return query.order_by(models.Post.created_at.desc()).offset(skip).limit(limit).all()
 
