@@ -61,7 +61,7 @@ async def start(update: Update, context: ContextTypes.DEFAULT_TYPE):
 
     kb_buttons.append([KeyboardButton("➕ Sell")])
     
-    reply_cw = ReplyKeyboardMarkup(kb_buttons, resize_keyboard=True, persistent=True)
+    reply_cw = ReplyKeyboardMarkup(kb_buttons, resize_keyboard=True, is_persistent=True)
     
     # Send Welcome Message with Banner
     banner_path = os.path.join(os.path.dirname(__file__), "banner.png")
@@ -386,7 +386,10 @@ def main():
     application = Application.builder().token(BOT_TOKEN).build()
 
     conv_handler = ConversationHandler(
-        entry_points=[CommandHandler('sell', sell)],
+        entry_points=[
+            CommandHandler('sell', sell),
+            MessageHandler(filters.Regex("^➕ Sell$"), sell)
+        ],
         states={
             CATEGORY: [CallbackQueryHandler(category_callback)],
             TITLE: [MessageHandler(filters.TEXT & ~filters.COMMAND, title)],
@@ -401,9 +404,6 @@ def main():
     )
 
     application.add_handler(CommandHandler("start", start))
-    
-    # Handle "Sell Item" button text to trigger /sell
-    application.add_handler(MessageHandler(filters.Regex("^➕ Sell$"), sell))
     
     application.add_handler(conv_handler)
     application.add_handler(CallbackQueryHandler(admin_action, pattern="^(approve|reject)_"))
