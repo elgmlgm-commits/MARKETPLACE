@@ -110,10 +110,13 @@ def bot_create_post(
 def update_post(
     post_id: int,
     updates: schemas.PostUpdate,
-    init_data: str = Header(..., alias="X-Telegram-Init-Data"),
+    init_data: Optional[str] = Header(None, alias="X-Telegram-Init-Data"),
     db: Session = Depends(database.get_db)
 ):
     try:
+        if not init_data:
+             raise HTTPException(status_code=401, detail="Authentication required (Telegram Init Data missing)")
+
         user_data = auth.validate_init_data(init_data)
         user = crud.get_user_by_telegram_id(db, user_data["id"])
         if not user:
@@ -128,7 +131,9 @@ def update_post(
              
         return crud.update_post(db, post_id, updates)
     except Exception as e:
-         raise HTTPException(status_code=401, detail=str(e))
+        if isinstance(e, HTTPException):
+            raise e
+        raise HTTPException(status_code=500, detail=str(e))
 
 @router.delete("/{post_id}")
 def delete_post(
