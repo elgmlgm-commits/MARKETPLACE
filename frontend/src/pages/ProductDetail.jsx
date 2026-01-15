@@ -9,6 +9,7 @@ const ProductDetail = () => {
     const [post, setPost] = useState(null);
     const [loading, setLoading] = useState(true);
     const [isOwner, setIsOwner] = useState(false);
+    const [activeIdx, setActiveIdx] = useState(0);
 
     // Edit State
     const [isEditing, setIsEditing] = useState(false);
@@ -58,7 +59,6 @@ const ProductDetail = () => {
     if (loading) return <div className="p-4 text-center">Loading...</div>;
     if (!post) return <div className="p-4 text-center">Item not found.</div>;
 
-    const [activeIdx, setActiveIdx] = useState(0);
     const BACKEND_URL = "https://marketplace-90bl.onrender.com";
 
     const images = post.images && post.images.length > 0 ? post.images : [];
