@@ -19,10 +19,6 @@ const ProductCard = ({ post }) => {
                 ) : (
                     <div className="flex items-center justify-center h-full text-gray-400">No Image</div>
                 )}
-                {/* DEBUG: Show URL */}
-                <div className="absolute bottom-0 left-0 bg-white/80 text-[10px] p-1 truncate w-full">
-                    {imageUrl}
-                </div>
                 <div className="absolute top-2 right-2 bg-black/50 text-white text-xs px-2 py-1 rounded-full backdrop-blur-sm">
                     {post.category?.name}
                 </div>

@@ -137,8 +137,9 @@ async def description(update: Update, context: ContextTypes.DEFAULT_TYPE):
     
     reply_markup = ReplyKeyboardMarkup([["✅ Done"]], resize_keyboard=True, one_time_keyboard=True)
     await update.message.reply_text(
-        "Upload images of the item (Up to 6).\nSend them one by one.\nPress '✅ Done' when finished.",
-        reply_markup=reply_markup
+        "Upload images of the item (Up to 6).\n\n💡 <b>Tip:</b> You can select multiple images at once from your gallery!",
+        reply_markup=reply_markup,
+        parse_mode="HTML"
     )
     return IMAGES
 
