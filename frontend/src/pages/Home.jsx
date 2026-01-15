@@ -1,10 +1,12 @@
 import React, { useEffect, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import api from '../lib/api';
 import ProductCard from '../components/ProductCard';
 
-import { Search, SlidersHorizontal, X } from 'lucide-react';
+import { Search, SlidersHorizontal, X, Plus } from 'lucide-react';
 
 const Home = () => {
+    const navigate = useNavigate();
     const [categories, setCategories] = useState([]);
     const [posts, setPosts] = useState([]);
     const [selectedCategory, setSelectedCategory] = useState(null);
@@ -148,6 +150,14 @@ const Home = () => {
                     </div>
                 )
             }
+
+            {/* Floating Action Button for Create */}
+            <button
+                onClick={() => navigate('/create')}
+                className="fixed bottom-20 right-4 bg-blue-600 text-white p-4 rounded-full shadow-lg hover:bg-blue-700 transition-all z-40"
+            >
+                <Plus size={24} />
+            </button>
         </div >
     );
 };

@@ -282,6 +282,8 @@ async def manage_listings_callback(update: Update, context: ContextTypes.DEFAULT
         keyboard = [
             [InlineKeyboardButton("🔄 Reactivate / Bump", callback_data=f"REACTIVATE_{post_id}")],
             [InlineKeyboardButton("✏️ Edit (Web)", web_app=WebAppInfo(url=f"{os.getenv('FRONTEND_URL')}/product/{post_id}"))],
+            [InlineKeyboardButton("📁 Archive (Hide)", callback_data=f"ARCHIVE_{post_id}")],
+            [InlineKeyboardButton("❌ Delete Permanently", callback_data=f"DELETE_{post_id}")],
             [InlineKeyboardButton("🔙 Back", callback_data="BACK_TO_LIST")]
         ]
         reply_markup = InlineKeyboardMarkup(keyboard)
@@ -301,6 +303,32 @@ async def manage_listings_callback(update: Update, context: ContextTypes.DEFAULT
                      await query.edit_message_text("✅ Listing Reactivated and Bumped to Top!")
                  else:
                      await query.edit_message_text("❌ Failed to reactivate.")
+        return ConversationHandler.END
+
+    if data.startswith("ARCHIVE_"):
+        post_id = data.split("_")[1]
+        async with aiohttp.ClientSession() as session:
+             async with session.post(
+                 f"{BACKEND_URL}/posts/{post_id}/deactivate",
+                 headers={"X-Bot-Secret": os.getenv("BOT_SECRET", "supersecretbotkey")}
+             ) as resp:
+                 if resp.status == 200:
+                     await query.edit_message_text("✅ Listing Archived (Hidden).")
+                 else:
+                     await query.edit_message_text("❌ Failed to archive.")
+        return ConversationHandler.END
+
+    if data.startswith("DELETE_"):
+        post_id = data.split("_")[1]
+        async with aiohttp.ClientSession() as session:
+             async with session.delete(
+                 f"{BACKEND_URL}/posts/{post_id}/bot_delete",
+                 headers={"X-Bot-Secret": os.getenv("BOT_SECRET", "supersecretbotkey")}
+             ) as resp:
+                 if resp.status == 200:
+                     await query.edit_message_text("✅ Listing Deleted Permanently.")
+                 else:
+                     await query.edit_message_text("❌ Failed to delete.")
         return ConversationHandler.END
 
 async def phone_state(update: Update, context: ContextTypes.DEFAULT_TYPE):

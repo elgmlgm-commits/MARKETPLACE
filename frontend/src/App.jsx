@@ -4,6 +4,8 @@ import Home from './pages/Home';
 import ProductDetail from './pages/ProductDetail';
 import Admin from './pages/Admin';
 
+import CreateEditPost from './pages/CreateEditPost';
+
 function App() {
   useEffect(() => {
     // Initialize Telegram WebApp
@@ -19,6 +21,8 @@ function App() {
         <Routes>
           <Route path="/" element={<Home />} />
           <Route path="/product/:id" element={<ProductDetail />} />
+          <Route path="/create" element={<CreateEditPost />} />
+          <Route path="/edit/:id" element={<CreateEditPost />} />
           <Route path="/admin" element={<Admin />} />
         </Routes>
       </div>

@@ -175,3 +175,33 @@ def reactivate_post(
     if not post:
         raise HTTPException(status_code=404, detail="Post not found")
     return post
+
+@router.post("/{post_id}/deactivate", response_model=schemas.Post)
+def deactivate_post(
+    post_id: int,
+    bot_secret: str = Header(alias="X-Bot-Secret"),
+    db: Session = Depends(database.get_db)
+):
+    from ..config import settings
+    if bot_secret != settings.BOT_SECRET:
+        raise HTTPException(status_code=403, detail="Invalid Bot Secret")
+        
+    post = crud.deactivate_post(db, post_id)
+    if not post:
+        raise HTTPException(status_code=404, detail="Post not found")
+    return post
+
+@router.delete("/{post_id}/bot_delete")
+def bot_delete_post(
+    post_id: int,
+    bot_secret: str = Header(alias="X-Bot-Secret"),
+    db: Session = Depends(database.get_db)
+):
+    from ..config import settings
+    if bot_secret != settings.BOT_SECRET:
+        raise HTTPException(status_code=403, detail="Invalid Bot Secret")
+        
+    success = crud.delete_post(db, post_id)
+    if not success:
+         raise HTTPException(status_code=404, detail="Post not found")
+    return {"message": "Deleted"}

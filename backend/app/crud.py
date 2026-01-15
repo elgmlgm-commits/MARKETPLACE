@@ -134,6 +134,16 @@ def reactivate_post(db: Session, post_id: int):
     db.refresh(post)
     return post
 
+def deactivate_post(db: Session, post_id: int):
+    post = get_post(db, post_id)
+    if not post:
+        return None
+    
+    post.status = "HIDDEN"
+    db.commit()
+    db.refresh(post)
+    return post
+
 def delete_post(db: Session, post_id: int):
     post = get_post(db, post_id)
     if post:

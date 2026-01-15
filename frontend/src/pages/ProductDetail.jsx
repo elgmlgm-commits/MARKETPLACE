@@ -1,7 +1,8 @@
 import React, { useEffect, useState } from 'react';
 import { useParams, Link, useNavigate } from 'react-router-dom';
 import api, { API_URL } from '../lib/api';
-import { ArrowLeft, User } from 'lucide-react';
+import { ArrowLeft, User, Edit } from 'lucide-react';
+import ProductCard from '../components/ProductCard';
 
 const ProductDetail = () => {
     const { id } = useParams();
@@ -15,24 +16,44 @@ const ProductDetail = () => {
     const [isEditing, setIsEditing] = useState(false);
     const [formData, setFormData] = useState({});
 
-    useEffect(() => {
-        api.get(`/posts/${id}`).then(res => {
-            setPost(res.data);
-            setFormData({
-                title: res.data.title,
-                price: res.data.price,
-                description: res.data.description,
-                phone: res.data.phone
-            });
+    const [morePosts, setMorePosts] = useState([]);
 
-            // Check ownership
-            const tgUser = window.Telegram?.WebApp?.initDataUnsafe?.user;
-            if (tgUser && res.data.seller?.telegram_id === tgUser.id) {
-                setIsOwner(true);
+    useEffect(() => {
+        const fetchData = async () => {
+            setLoading(true);
+            try {
+                const res = await api.get(`/posts/${id}`);
+                setPost(res.data);
+                setFormData({
+                    title: res.data.title,
+                    price: res.data.price,
+                    description: res.data.description,
+                    phone: res.data.phone
+                });
+
+                // Check ownership
+                const tgUser = window.Telegram?.WebApp?.initDataUnsafe?.user;
+                if (tgUser && res.data.seller?.telegram_id === tgUser.id) {
+                    setIsOwner(true);
+                }
+
+                // Fetch more from seller
+                if (res.data.seller_id) {
+                    try {
+                        const moreRes = await api.get(`/posts/?seller_id=${res.data.seller_id}&limit=6`);
+                        setMorePosts(moreRes.data.filter(p => p.id !== res.data.id));
+                    } catch (err) {
+                        console.error("Failed to fetch more posts", err);
+                    }
+                }
+
+            } catch (e) {
+                console.error(e);
+            } finally {
+                setLoading(false);
             }
-        }).catch(e => {
-            console.error(e);
-        }).finally(() => setLoading(false));
+        };
+        fetchData();
     }, [id]);
 
     const handleUpdate = async () => {
@@ -77,8 +98,8 @@ const ProductDetail = () => {
 
                 {isOwner && !isEditing && (
                     <div className="absolute top-4 right-4 z-10 flex gap-2">
-                        <button onClick={() => setIsEditing(true)} className="bg-white/90 p-2 rounded-full shadow text-blue-600">
-                            Edit
+                        <button onClick={() => navigate(`/edit/${id}`)} className="bg-white/90 p-2 rounded-full shadow text-blue-600">
+                            <Edit size={20} />
                         </button>
                         <button onClick={handleDelete} className="bg-white/90 p-2 rounded-full shadow text-red-600">
                             Del
@@ -169,6 +190,22 @@ const ProductDetail = () => {
                             </p>
                         </div>
                     </>
+                )}
+
+                {/* More From Seller */}
+                {morePosts.length > 0 && (
+                    <div className="mt-8 mb-20 animate-in fade-in slide-in-from-bottom-4">
+                        <div className="flex justify-between items-center mb-3">
+                            <h3 className="font-bold text-lg text-gray-800 dark:text-gray-100">More from this Seller</h3>
+                        </div>
+                        <div className="flex gap-4 overflow-x-auto pb-4 -mx-4 px-4 scrollbar-hide">
+                            {morePosts.map(p => (
+                                <div key={p.id} className="w-40 flex-shrink-0">
+                                    <ProductCard post={p} />
+                                </div>
+                            ))}
+                        </div>
+                    </div>
                 )}
             </div>
 
