@@ -134,35 +134,56 @@ async def price(update: Update, context: ContextTypes.DEFAULT_TYPE):
 
 async def description(update: Update, context: ContextTypes.DEFAULT_TYPE):
     context.user_data['description'] = update.message.text
-    await update.message.reply_text("Upload an image of the item (Send ONE photo):")
+    context.user_data['images'] = []
+    
+    reply_markup = ReplyKeyboardMarkup([["✅ Done"]], resize_keyboard=True, one_time_keyboard=True)
+    await update.message.reply_text(
+        "Upload images of the item (Up to 6).\nSend them one by one.\nPress '✅ Done' when finished.",
+        reply_markup=reply_markup
+    )
     return IMAGES
 
 async def images(update: Update, context: ContextTypes.DEFAULT_TYPE):
     try:
+        reply_markup = ReplyKeyboardMarkup([["✅ Done"]], resize_keyboard=True, one_time_keyboard=True)
+
         # Check if photo (compressed) or document (uncompressed image)
         if update.message.photo:
             file_id = update.message.photo[-1].file_id
-            name_suffix = ".jpg"
         elif update.message.document:
             file_id = update.message.document.file_id
-            # Try to preserve extension or default to .jpg
-            name_suffix = f"_{update.message.document.file_name}" if update.message.document.file_name else ".jpg"
         else:
-             await update.message.reply_text("Please send an image.")
-             return IMAGES
+            await update.message.reply_text("Please send an image or press '✅ Done'.", reply_markup=reply_markup)
+            return IMAGES
 
-        file = await context.bot.get_file(file_id)
+        # Store ID in list
+        if 'images' not in context.user_data:
+            context.user_data['images'] = []
+            
+        context.user_data['images'].append(file_id)
         
-        # We NO LONGER download to disk (Ephemeral Storage Issue).
-        # We just store the FILE ID and use the Proxy.
-        context.user_data['image_path'] = file_id # Store ID as path
+        count = len(context.user_data['images'])
         
-        await update.message.reply_text("Image received. Enter Telegram Username (start with @) or send /skip if you don't have one:")
-        return USERNAME
+        if count >= 6:
+            await update.message.reply_text(f"✅ {count}/6 Images received. Maximum reached.\nEnter Telegram Username (start with @) or send /skip:", reply_markup=ReplyKeyboardRemove())
+            return USERNAME
+        else:
+            await update.message.reply_text(f"📸 Image {count}/6 received.\nSend another or press '✅ Done'.", reply_markup=reply_markup)
+            return IMAGES
+
     except Exception as e:
         logging.error(f"Error handling image: {e}")
         await update.message.reply_text(f"❌ Error processing image: {e}")
         return ConversationHandler.END
+
+async def images_done(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    if not context.user_data.get('images'):
+        reply_markup = ReplyKeyboardMarkup([["✅ Done"]], resize_keyboard=True, one_time_keyboard=True)
+        await update.message.reply_text("⚠️ You must upload at least one image.", reply_markup=reply_markup)
+        return IMAGES
+    
+    await update.message.reply_text(f"✅ {len(context.user_data['images'])} images saved.\nEnter Telegram Username (start with @) or send /skip:", reply_markup=ReplyKeyboardRemove())
+    return USERNAME
 
 async def username_state(update: Update, context: ContextTypes.DEFAULT_TYPE):
     text = update.message.text
@@ -208,9 +229,13 @@ async def payment(update: Update, context: ContextTypes.DEFAULT_TYPE):
         # Store ID for Admin Notification
         context.user_data['payment_screenshot_id'] = file_id
 
-        # 1. Product Image: Construct Proxy URL
-        product_image_id = context.user_data.get('image_path')
-        product_image_url = f"/proxy/image/{product_image_id}" if product_image_id else ""
+        # 1. Product Images: Construct Proxy URLs
+        image_ids = context.user_data.get('images', [])
+        # Fallback for legacy single image if 'images' list is empty
+        if not image_ids and context.user_data.get('image_path'):
+            image_ids = [context.user_data.get('image_path')]
+            
+        product_image_urls = [f"/proxy/image/{img_id}" for img_id in image_ids]
         
         # 3. Create Post
         telegram_id = update.effective_user.id
@@ -220,7 +245,7 @@ async def payment(update: Update, context: ContextTypes.DEFAULT_TYPE):
             "title": context.user_data['title'],
             "price": context.user_data['price'],
             "description": context.user_data['description'],
-            "images": [product_image_url],
+            "images": product_image_urls,
             "contact_info": context.user_data['contact_info'],
             "phone": context.user_data.get('phone'),
             "category_id": context.user_data['category_id']
@@ -389,7 +414,11 @@ def main():
             TITLE: [MessageHandler(filters.TEXT & ~filters.COMMAND, title)],
             PRICE: [MessageHandler(filters.TEXT & ~filters.COMMAND, price)],
             DESCRIPTION: [MessageHandler(filters.TEXT & ~filters.COMMAND, description)],
-            IMAGES: [MessageHandler(filters.PHOTO | filters.Document.IMAGE, images)],
+            IMAGES: [
+                MessageHandler(filters.Regex("^✅ Done$"), images_done),
+                MessageHandler(filters.PHOTO | filters.Document.IMAGE, images),
+                CommandHandler('done', images_done)
+            ],
             USERNAME: [MessageHandler(filters.TEXT & ~filters.COMMAND, username_state), CommandHandler('skip', username_state)],
             PHONE: [MessageHandler(filters.TEXT & ~filters.COMMAND, phone_state)],
             PAYMENT: [MessageHandler(filters.PHOTO | filters.Document.IMAGE, payment)],

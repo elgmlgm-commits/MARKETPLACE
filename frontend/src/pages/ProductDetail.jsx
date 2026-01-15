@@ -58,15 +58,19 @@ const ProductDetail = () => {
     if (loading) return <div className="p-4 text-center">Loading...</div>;
     if (!post) return <div className="p-4 text-center">Item not found.</div>;
 
-    let imageUrl = post.images?.[0];
-    if (imageUrl && !imageUrl.startsWith('http')) {
-        imageUrl = `${API_URL}${imageUrl}`;
+    const [activeIdx, setActiveIdx] = useState(0);
+
+    const images = post.images && post.images.length > 0 ? post.images : [];
+    const activeImage = images[activeIdx];
+    let displayUrl = activeImage;
+    if (displayUrl && !displayUrl.startsWith('http')) {
+        displayUrl = `${API_URL}${displayUrl}`;
     }
 
     return (
         <div className="pb-20">
             <div className="relative">
-                <Link to="/" className="absolute top-4 left-4 z-10 bg-white/50 p-2 rounded-full backdrop-blur-md">
+                <Link to="/" className="absolute top-4 left-4 z-10 bg-white/50 p-2 rounded-full backdrop-blur-md hover:bg-white transition-colors">
                     <ArrowLeft size={20} />
                 </Link>
 
@@ -81,9 +85,38 @@ const ProductDetail = () => {
                     </div>
                 )}
 
-                <div className="aspect-square bg-gray-200">
-                    {imageUrl && <img src={imageUrl} className="w-full h-full object-cover" />}
+                <div className="aspect-square bg-gray-200 dark:bg-zinc-800 relative select-none">
+                    {displayUrl ? (
+                        <img src={displayUrl} className="w-full h-full object-cover" alt="Product" />
+                    ) : (
+                        <div className="flex items-center justify-center h-full text-gray-400">No Image</div>
+                    )}
+
+                    {/* Image Counter */}
+                    {images.length > 1 && (
+                        <div className="absolute bottom-4 right-4 bg-black/60 text-white text-xs px-2 py-1 rounded-full backdrop-blur-md">
+                            {activeIdx + 1} / {images.length}
+                        </div>
+                    )}
                 </div>
+
+                {/* Thumbnails */}
+                {images.length > 1 && (
+                    <div className="flex gap-2 overflow-x-auto p-4 scrollbar-hide bg-white dark:bg-zinc-900 border-b dark:border-zinc-800">
+                        {images.map((img, idx) => {
+                            let thumbUrl = img.startsWith('http') ? img : `${API_URL}${img}`;
+                            return (
+                                <button
+                                    key={idx}
+                                    onClick={() => setActiveIdx(idx)}
+                                    className={`relative w-16 h-16 rounded-lg overflow-hidden flex-shrink-0 border-2 transition-all ${activeIdx === idx ? 'border-blue-600 scale-105' : 'border-transparent opacity-70 hover:opacity-100'}`}
+                                >
+                                    <img src={thumbUrl} className="w-full h-full object-cover" />
+                                </button>
+                            );
+                        })}
+                    </div>
+                )}
             </div>
 
             <div className="p-5">
