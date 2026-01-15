@@ -1,7 +1,7 @@
 import os
 import logging
 import aiohttp
-from telegram import Update, InlineKeyboardButton, InlineKeyboardMarkup
+from telegram import Update, InlineKeyboardButton, InlineKeyboardMarkup, ReplyKeyboardMarkup, ReplyKeyboardRemove, KeyboardButton, WebAppInfo
 from telegram.ext import Application, CommandHandler, MessageHandler, filters, ContextTypes, ConversationHandler, CallbackQueryHandler
 from dotenv import load_dotenv
 
@@ -35,7 +35,6 @@ async def start(update: Update, context: ContextTypes.DEFAULT_TYPE):
         safe_url = web_app_url.replace("localhost", "127.0.0.1")
         button = InlineKeyboardButton("🛍️ Open Store (Browser)", url=safe_url)
         
-    from telegram import MenuButtonWebApp, WebAppInfo, ReplyKeyboardMarkup, KeyboardButton
 
 
     # 2. Set Persistent Keyboard (Input Area) -> "Open Store" and "Sell Item"
