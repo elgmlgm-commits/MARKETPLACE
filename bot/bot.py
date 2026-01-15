@@ -49,14 +49,19 @@ async def start(update: Update, context: ContextTypes.DEFAULT_TYPE):
     # However, user wants "always shown". A ReplyKeyboard is the best way.
     # Note: WebApp buttons in ReplyMarkup are supported.
     
-    reply_cw = None
+    # 2. Set Persistent Keyboard (Input Area)
+    # Always show "Sell", show "Buy" if HTTPS (WebApp requirement)
+    kb_buttons = []
+    
     if web_app_url.startswith("https"):
-        # Persistent Bottom Keyboard
-        kb = [
-            [KeyboardButton("🛍️ Buy", web_app=WebAppInfo(url=web_app_url))],
-            [KeyboardButton("➕ Sell")] # We can handle text "➕ Sell Item" to trigger /sell
-        ]
-        reply_cw = ReplyKeyboardMarkup(kb, resize_keyboard=True, persistent=True)
+        kb_buttons.append([KeyboardButton("🛍️ Buy", web_app=WebAppInfo(url=web_app_url))])
+    else:
+        # Localhost: Cannot use WebApp button in Keyboard. Use Inline instead in the message.
+        pass
+
+    kb_buttons.append([KeyboardButton("➕ Sell")])
+    
+    reply_cw = ReplyKeyboardMarkup(kb_buttons, resize_keyboard=True, persistent=True)
     
     # Send Welcome Message with Banner
     banner_path = os.path.join(os.path.dirname(__file__), "banner.png")
