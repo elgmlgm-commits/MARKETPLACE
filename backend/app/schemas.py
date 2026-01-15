@@ -68,6 +68,7 @@ class PostUpdate(BaseModel):
     description: Optional[str] = None
     contact_info: Optional[str] = None
     phone: Optional[str] = None
+    images: Optional[List[str]] = None
     status: Optional[str] = None # Admin only really, but maybe seller can "close" it?
 
 class Post(PostBase):

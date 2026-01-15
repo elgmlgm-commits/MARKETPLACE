@@ -116,7 +116,7 @@ const CreateEditPost = () => {
             navigate(isEdit ? `/product/${id}` : '/');
         } catch (error) {
             console.error("Save failed", error);
-            alert("Failed to save: " + (error.response?.data?.detail || error.message));
+            alert("Failed to save: " + JSON.stringify(error.response?.data || error.message));
         } finally {
             setSubmitting(false);
         }
@@ -140,13 +140,25 @@ const CreateEditPost = () => {
                     <div className="flex gap-2 overflow-x-auto pb-2">
                         {images.map((img, idx) => (
                             <div key={idx} className="relative w-24 h-24 flex-shrink-0 rounded-lg overflow-hidden border border-gray-200">
-                                <img src={img.startsWith('/') ? `${import.meta.env.VITE_BACKEND_URL}${img}` : `/api/proxy/image/${img}`}
+                                <img src={
+                                    img.startsWith('http') ? img :
+                                        (img.startsWith('/') ? `${import.meta.env.VITE_BACKEND_URL}${img}` :
+                                            `${import.meta.env.VITE_BACKEND_URL}/proxy/image/${img}`)
+                                }
                                     className="w-full h-full object-cover"
                                     alt={`Uploaded ${idx}`}
                                     onError={(e) => {
-                                        // Fallback if URL construction is weird
-                                        if (!e.target.src.includes('proxy') && !img.startsWith('/')) {
-                                            e.target.src = `${import.meta.env.VITE_BACKEND_URL}/proxy/image/${img}`;
+                                        // Fallback logic
+                                        const target = e.target;
+                                        if (target.src.includes('proxy') && !target.src.includes('http')) {
+                                            // Maybe it's a full URL already?
+                                            // No, proxy is for Telegram IDs. 
+                                            // If it fails, maybe it's a local static file?
+                                            // Let's try prepending backend URL if missing
+                                        }
+                                        // Simple fallback: If it looks like a filename (contains dot), try static
+                                        if (img.includes('.') && !target.src.includes('static')) {
+                                            target.src = `${import.meta.env.VITE_BACKEND_URL}${img}`;
                                         }
                                     }}
                                 />
