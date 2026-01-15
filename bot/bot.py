@@ -37,12 +37,6 @@ async def start(update: Update, context: ContextTypes.DEFAULT_TYPE):
         
     from telegram import MenuButtonWebApp, WebAppInfo, ReplyKeyboardMarkup, KeyboardButton
 
-    # 1. Set Persistent "Menu Button" (Bottom Left)
-    if web_app_url.startswith("https"):
-        await context.bot.set_chat_menu_button(
-            chat_id=update.effective_chat.id,
-            menu_button=MenuButtonWebApp(text="Shop Now", web_app=WebAppInfo(url=web_app_url))
-        )
 
     # 2. Set Persistent Keyboard (Input Area) -> "Open Store" and "Sell Item"
     # WebApp only works in ReplyKeyboard if expected, but usually Inline is better for WebApps invoked from chat.
