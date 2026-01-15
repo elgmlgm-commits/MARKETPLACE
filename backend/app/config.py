@@ -4,6 +4,7 @@ from pydantic_settings import BaseSettings
 class Settings(BaseSettings):
     BOT_TOKEN: str
     ADMIN_IDS: str
+    CHANNEL_ID: str # Required for notifications
     DATABASE_URL: str = "sqlite:///./marketplace.db"
     SECRET_KEY: str = "supersecretkey"
     ALGORITHM: str = "HS256"
