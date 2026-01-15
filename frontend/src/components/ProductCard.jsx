@@ -4,10 +4,11 @@ import { Link } from 'react-router-dom';
 import { API_URL } from '../lib/api';
 
 const ProductCard = ({ post }) => {
+    const BACKEND_URL = "https://marketplace-90bl.onrender.com";
     let imageUrl = post.images && post.images.length > 0 ? post.images[0] : null;
 
     if (imageUrl && !imageUrl.startsWith('http')) {
-        imageUrl = `${API_URL}${imageUrl}`;
+        imageUrl = `${BACKEND_URL}${imageUrl}`;
     }
 
     return (
