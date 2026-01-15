@@ -281,7 +281,7 @@ async def manage_listings_callback(update: Update, context: ContextTypes.DEFAULT
              
         keyboard = [
             [InlineKeyboardButton("🔄 Reactivate / Bump", callback_data=f"REACTIVATE_{post_id}")],
-            [InlineKeyboardButton("✏️ Edit (Web)", web_app=WebAppInfo(url=f"{os.getenv('FRONTEND_URL')}/product/{post_id}"))],
+            [InlineKeyboardButton("✏️ Edit (Web)", web_app=WebAppInfo(url=f"{os.getenv('FRONTEND_URL')}/edit/{post_id}"))],
             [InlineKeyboardButton("📁 Archive (Hide)", callback_data=f"ARCHIVE_{post_id}")],
             [InlineKeyboardButton("❌ Delete Permanently", callback_data=f"DELETE_{post_id}")],
             [InlineKeyboardButton("🔙 Back", callback_data="BACK_TO_LIST")]
