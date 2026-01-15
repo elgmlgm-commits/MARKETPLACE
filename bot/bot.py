@@ -555,7 +555,10 @@ def main():
             PHONE: [MessageHandler(filters.TEXT & ~filters.COMMAND, phone_state)],
             PAYMENT: [MessageHandler(filters.PHOTO | filters.Document.IMAGE, payment)],
         },
-        fallbacks=[CommandHandler('cancel', cancel)],
+        fallbacks=[
+            CommandHandler('cancel', cancel),
+            MessageHandler(filters.Regex("^➕ Sell$"), sell)
+        ],
     )
 
     application.add_handler(CommandHandler("start", start))
