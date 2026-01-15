@@ -19,7 +19,7 @@ ADMIN_IDS = [int(x.strip()) for x in os.getenv("ADMIN_IDS", "").split(",") if x.
 CHANNEL_ID = os.getenv("CHANNEL_ID")
 
 # States
-CATEGORY, TITLE, PRICE, DESCRIPTION, IMAGES, USERNAME, PHONE, PAYMENT = range(8)
+CATEGORY, TITLE, PRICE, DESCRIPTION, IMAGES, USERNAME, PHONE, PAYMENT, MANAGE_LISTINGS = range(9)
 
 async def start(update: Update, context: ContextTypes.DEFAULT_TYPE):
     """/start command"""
@@ -99,22 +99,64 @@ async def sell(update: Update, context: ContextTypes.DEFAULT_TYPE):
         await update.message.reply_text("No categories available. Contact admin.")
         return ConversationHandler.END
 
-    keyboard = [[InlineKeyboardButton(name, callback_data=name)] for name in context.user_data['categories'].keys()]
+    # Ask User: Add New or Manage
+    keyboard = [
+        [InlineKeyboardButton("➕ Add New Item", callback_data="ACTION_ADD")],
+        [InlineKeyboardButton("📂 My Listings", callback_data="ACTION_MANAGE")]
+    ]
     reply_markup = InlineKeyboardMarkup(keyboard)
-    
-    await update.message.reply_text("Select a category:", reply_markup=reply_markup)
-    return CATEGORY
+    await update.message.reply_text("What would you like to do?", reply_markup=reply_markup)
+    return CATEGORY # Re-using CATEGORY state as entry point for decision
 
 async def category_callback(update: Update, context: ContextTypes.DEFAULT_TYPE):
     query = update.callback_query
     await query.answer()
     
-    category_name = query.data
-    context.user_data['category_id'] = context.user_data['categories'][category_name]
+    data = query.data
     
-    await query.edit_message_text(f"Selected category: {category_name}")
-    await query.message.reply_text("Enter item Title:")
-    return TITLE
+    # Handle Initial Decision
+    if data == "ACTION_ADD":
+        # Show Categories
+        keyboard = [[InlineKeyboardButton(name, callback_data=name)] for name in context.user_data['categories'].keys()]
+        reply_markup = InlineKeyboardMarkup(keyboard)
+        await query.edit_message_text("Select a category:", reply_markup=reply_markup)
+        return CATEGORY
+        
+    elif data == "ACTION_MANAGE":
+        # Fetch User Listings
+        telegram_id = update.effective_user.id
+        async with aiohttp.ClientSession() as session:
+            async with session.get(f"{BACKEND_URL}/posts/user/{telegram_id}") as resp:
+                if resp.status == 200:
+                    posts = await resp.json()
+                    if not posts:
+                         await query.edit_message_text("You have no listings.")
+                         return ConversationHandler.END
+                    
+                    # Store posts for later
+                    context.user_data['my_posts'] = {str(p['id']): p for p in posts}
+                    
+                    # Show Listings
+                    keyboard = []
+                    for p in posts:
+                        status_icon = "🟢" if p['status'] == 'APPROVED' else "🔴"
+                        keyboard.append([InlineKeyboardButton(f"{status_icon} {p['title']} - {p['price']} ETB", callback_data=f"MANAGE_{p['id']}")])
+                    
+                    reply_markup = InlineKeyboardMarkup(keyboard)
+                    await query.edit_message_text("📂 Your Listings:", reply_markup=reply_markup)
+                    return MANAGE_LISTINGS
+                else:
+                    await query.edit_message_text("Error fetching listings.")
+                    return ConversationHandler.END
+
+    # Handle Category Selection (if not ACTION_*)
+    category_name = data
+    if category_name in context.user_data.get('categories', {}):
+        context.user_data['category_id'] = context.user_data['categories'][category_name]
+        
+        await query.edit_message_text(f"Selected category: {category_name}")
+        await query.message.reply_text("Enter item Title:")
+        return TITLE
 
 async def title(update: Update, context: ContextTypes.DEFAULT_TYPE):
     context.user_data['title'] = update.message.text
@@ -199,6 +241,67 @@ async def username_state(update: Update, context: ContextTypes.DEFAULT_TYPE):
     
     await update.message.reply_text("Enter Phone Number (Required):")
     return PHONE
+
+async def manage_listings_callback(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    query = update.callback_query
+    await query.answer()
+    
+    data = query.data
+    
+    # Handle Back
+    if data == "BACK_TO_LIST":
+        # .. re-render list .. (Simplified: just loop back to fetching or store in context)
+        # Re-fetching is safer
+        telegram_id = update.effective_user.id
+        async with aiohttp.ClientSession() as session:
+             async with session.get(f"{BACKEND_URL}/posts/user/{telegram_id}") as resp:
+                posts = await resp.json()
+                keyboard = []
+                for p in posts:
+                    status_icon = "🟢" if p['status'] == 'APPROVED' else "🔴"
+                    keyboard.append([InlineKeyboardButton(f"{status_icon} {p['title']} - {p['price']} ETB", callback_data=f"MANAGE_{p['id']}")])
+                reply_markup = InlineKeyboardMarkup(keyboard)
+                await query.edit_message_text("📂 Your Listings:", reply_markup=reply_markup)
+                return MANAGE_LISTINGS
+
+    if data.startswith("MANAGE_"):
+        post_id = data.split("_")[1]
+        post = context.user_data.get('my_posts', {}).get(post_id)
+        
+        if not post:
+            await query.edit_message_text("Item not found or session expired.")
+            return ConversationHandler.END
+            
+        # Show Actions
+        status_text = f"Status: {post['status']}"
+        if post['status'] == 'APPROVED':
+             status_text += " (Active)"
+        else:
+             status_text += " (Not Active)"
+             
+        keyboard = [
+            [InlineKeyboardButton("🔄 Reactivate / Bump", callback_data=f"REACTIVATE_{post_id}")],
+            [InlineKeyboardButton("✏️ Edit (Web)", web_app=WebAppInfo(url=f"{os.getenv('FRONTEND_URL')}/product/{post_id}"))],
+            [InlineKeyboardButton("🔙 Back", callback_data="BACK_TO_LIST")]
+        ]
+        reply_markup = InlineKeyboardMarkup(keyboard)
+        await query.edit_message_text(f"<b>{post['title']}</b>\n{status_text}\nPrice: {post['price']} ETB", reply_markup=reply_markup, parse_mode='HTML')
+        return MANAGE_LISTINGS
+        
+    if data.startswith("REACTIVATE_"):
+        post_id = data.split("_")[1]
+        
+        # Call Backend
+        async with aiohttp.ClientSession() as session:
+             async with session.post(
+                 f"{BACKEND_URL}/posts/{post_id}/reactivate",
+                 headers={"X-Bot-Secret": os.getenv("BOT_SECRET", "supersecretbotkey")}
+             ) as resp:
+                 if resp.status == 200:
+                     await query.edit_message_text("✅ Listing Reactivated and Bumped to Top!")
+                 else:
+                     await query.edit_message_text("❌ Failed to reactivate.")
+        return ConversationHandler.END
 
 async def phone_state(update: Update, context: ContextTypes.DEFAULT_TYPE):
     phone = update.message.text
@@ -419,6 +522,7 @@ def main():
                 MessageHandler(filters.PHOTO | filters.Document.IMAGE, images),
                 CommandHandler('done', images_done)
             ],
+            MANAGE_LISTINGS: [CallbackQueryHandler(manage_listings_callback)],
             USERNAME: [MessageHandler(filters.TEXT & ~filters.COMMAND, username_state), CommandHandler('skip', username_state)],
             PHONE: [MessageHandler(filters.TEXT & ~filters.COMMAND, phone_state)],
             PAYMENT: [MessageHandler(filters.PHOTO | filters.Document.IMAGE, payment)],

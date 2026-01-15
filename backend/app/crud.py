@@ -115,6 +115,25 @@ def update_post(db: Session, post_id: int, updates: schemas.PostUpdate):
     db.refresh(post)
     return post
 
+def get_posts_by_telegram_id(db: Session, telegram_id: int):
+    user = get_user_by_telegram_id(db, telegram_id)
+    if not user:
+        return []
+    return db.query(models.Post).filter(models.Post.seller_id == user.id).order_by(models.Post.created_at.desc()).all()
+
+def reactivate_post(db: Session, post_id: int):
+    post = get_post(db, post_id)
+    if not post:
+        return None
+    
+    from sqlalchemy.sql import func
+    post.status = "APPROVED"
+    post.created_at = func.now() 
+    
+    db.commit()
+    db.refresh(post)
+    return post
+
 def delete_post(db: Session, post_id: int):
     post = get_post(db, post_id)
     if post:
