@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
-import api from '../lib/api';
+import api, { API_URL } from '../lib/api';
 import { ArrowLeft, Upload, X, Loader2 } from 'lucide-react';
 
 const CreateEditPost = () => {
@@ -56,6 +56,13 @@ const CreateEditPost = () => {
             }
         };
         init();
+
+        // Debug: Log Init Data status
+        const tgData = window.Telegram?.WebApp?.initData;
+        if (!tgData) {
+            console.warn("Telegram Init Data missing!");
+            // alert("Debug: No Connection to Telegram (InitData Missing)"); // Uncomment if needed for user debugging
+        }
     }, [id, isEdit]);
 
     const handleImageUpload = async (e) => {
@@ -142,23 +149,16 @@ const CreateEditPost = () => {
                             <div key={idx} className="relative w-24 h-24 flex-shrink-0 rounded-lg overflow-hidden border border-gray-200">
                                 <img src={
                                     img.startsWith('http') ? img :
-                                        (img.startsWith('/') ? `${import.meta.env.VITE_BACKEND_URL}${img}` :
-                                            `${import.meta.env.VITE_BACKEND_URL}/proxy/image/${img}`)
+                                        (img.startsWith('/') ? `${API_URL}${img}` :
+                                            `${API_URL}/proxy/image/${img}`)
                                 }
                                     className="w-full h-full object-cover"
                                     alt={`Uploaded ${idx}`}
                                     onError={(e) => {
                                         // Fallback logic
                                         const target = e.target;
-                                        if (target.src.includes('proxy') && !target.src.includes('http')) {
-                                            // Maybe it's a full URL already?
-                                            // No, proxy is for Telegram IDs. 
-                                            // If it fails, maybe it's a local static file?
-                                            // Let's try prepending backend URL if missing
-                                        }
-                                        // Simple fallback: If it looks like a filename (contains dot), try static
                                         if (img.includes('.') && !target.src.includes('static')) {
-                                            target.src = `${import.meta.env.VITE_BACKEND_URL}${img}`;
+                                            target.src = `${API_URL}${img}`;
                                         }
                                     }}
                                 />

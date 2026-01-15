@@ -72,13 +72,18 @@ def create_post(
          # Easier: The Bot calls a new endpoint /posts/bot_create which accepts telegram_id.
          pass
     elif init_data:
-        user_data = auth.validate_init_data(init_data)
-        user = crud.get_user_by_telegram_id(db, user_data["id"])
-        if not user:
-            raise HTTPException(status_code=401, detail="User not registered")
-        seller_id = user.id
+        try:
+            user_data = auth.validate_init_data(init_data)
+            user = crud.get_user_by_telegram_id(db, user_data["id"])
+            if not user:
+                # Option 1: Create on the fly? Or fail.
+                # Usually user is created on /start.
+                raise HTTPException(status_code=401, detail="User not registered")
+            seller_id = user.id
+        except Exception as e:
+            raise HTTPException(status_code=401, detail=f"Invalid Init Data: {str(e)}")
     else:
-        raise HTTPException(status_code=401, detail="Not authenticated")
+        raise HTTPException(status_code=401, detail="Not authenticated (Missing Init Data)")
         
     return crud.create_post(db, post, seller_id=seller_id)
 
