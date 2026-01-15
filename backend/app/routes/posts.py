@@ -111,18 +111,36 @@ async def create_post(
             ]
         }
         
-        api_base = f"https://api.telegram.org/bot{settings.BOT_TOKEN}"
+        target_chat_id = settings.CHANNEL_ID
+        if not target_chat_id:
+             # Fallback to first ADMIN_ID
+             try:
+                 from ..config import get_admin_ids
+                 admins = get_admin_ids()
+                 if admins:
+                     target_chat_id = admins[0]
+                     print(f"WARNING: CHANNEL_ID not set, sending to Admin ID: {target_chat_id}")
+             except Exception:
+                 pass
+        
+        if not target_chat_id:
+            print("ERROR: No CHANNEL_ID or ADMIN_IDS found. Cannot send notification.")
+            return db_post
+
         payload = {
-            "chat_id": settings.CHANNEL_ID,
+            "chat_id": target_chat_id,
             "caption": caption,
             "parse_mode": "HTML",
             "reply_markup": json.dumps(kb)
         }
+        
+        api_base = f"https://api.telegram.org/bot{settings.BOT_TOKEN}"
 
         # Handle Image
         first_img = db_post.images[0] if db_post.images else None
         
         async with httpx.AsyncClient() as client:
+            resp = None
             if first_img:
                 # If local static image, construct full URL assuming BACKEND_URL env is set or we know it
                 # Hardcoding Render URL for reliability if env missing?
@@ -139,13 +157,18 @@ async def create_post(
                      img_url = f"{backend_url}{first_img}"
                 
                 payload["photo"] = img_url
-                await client.post(f"{api_base}/sendPhoto", data=payload)
+                resp = await client.post(f"{api_base}/sendPhoto", data=payload)
             else:
                 payload["text"] = caption
                 del payload["caption"]
-                await client.post(f"{api_base}/sendMessage", data=payload)
+                resp = await client.post(f"{api_base}/sendMessage", data=payload)
+            
+            if resp.status_code != 200:
+                print(f"Telegram API Error: {resp.text}")
                 
     except Exception as e:
+        import traceback
+        traceback.print_exc()
         print(f"Failed to notify admin: {e}")
 
     return db_post
