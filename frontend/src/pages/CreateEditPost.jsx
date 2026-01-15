@@ -213,9 +213,15 @@ const CreateEditPost = () => {
                 </div>
 
                 {/* Submit */}
-                <button type="submit" disabled={submitting} className="w-full btn btn-primary py-4 text-lg font-bold bg-blue-600 hover:bg-blue-700 disabled:opacity-50">
-                    {submitting ? "Saving..." : (isEdit ? "Update Listing" : "Create Listing")}
-                </button>
+                {/* Actions */}
+                <div className="flex gap-3 pt-4">
+                    <button type="button" onClick={() => navigate(-1)} className="flex-1 btn py-4 text-lg font-bold bg-gray-200 text-gray-800 hover:bg-gray-300 dark:bg-zinc-800 dark:text-white dark:hover:bg-zinc-700">
+                        Cancel
+                    </button>
+                    <button type="submit" disabled={submitting} className="flex-[2] btn btn-primary py-4 text-lg font-bold bg-blue-600 hover:bg-blue-700 disabled:opacity-50">
+                        {submitting ? "Saving..." : (isEdit ? "Update Listing" : "Create Listing")}
+                    </button>
+                </div>
             </form>
         </div>
     );
