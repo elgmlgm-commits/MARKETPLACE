@@ -77,14 +77,35 @@ from fastapi.responses import StreamingResponse
 @app.get("/proxy/image/{file_id}")
 async def proxy_telegram_image(file_id: str):
     from .config import settings
+    from fastapi import HTTPException
+    import logging
     
+    logger = logging.getLogger("uvicorn")
+
+    if not settings.BOT_TOKEN:
+         logger.error("BOT_TOKEN is not set in settings!")
+         raise HTTPException(status_code=500, detail="Server Configuration Error: BOT_TOKEN missing")
+
     async with httpx.AsyncClient() as client:
         # 1. Get File Path
-        res = await client.get(f"https://api.telegram.org/bot{settings.BOT_TOKEN}/getFile?file_id={file_id}")
-        if res.status_code != 200:
-             return {"error": "Telegram Error"}
+        tg_api_url = f"https://api.telegram.org/bot{settings.BOT_TOKEN}/getFile?file_id={file_id}"
+        # logger.info(f"Proxy requesting: {tg_api_url}") # Don't log token in prod usually, but file_id is safe-ish
         
-        file_path = res.json()['result']['file_path']
+        try:
+            res = await client.get(tg_api_url)
+        except Exception as e:
+            logger.error(f"Failed to connect to Telegram API: {e}")
+            raise HTTPException(status_code=502, detail="Telegram API Connection Failed")
+
+        if res.status_code != 200:
+             logger.error(f"Telegram API Error {res.status_code}: {res.text}")
+             raise HTTPException(status_code=404, detail=f"Telegram Error: {res.text}")
+        
+        try:
+            file_path = res.json()['result']['file_path']
+        except KeyError:
+             logger.error(f"Unexpected Telegram response: {res.text}")
+             raise HTTPException(status_code=500, detail="Invalid Telegram Response")
         
         # 2. Stream content
         file_url = f"https://api.telegram.org/file/bot{settings.BOT_TOKEN}/{file_path}"
@@ -92,6 +113,9 @@ async def proxy_telegram_image(file_id: str):
         async def iterfile():
             async with httpx.AsyncClient() as req:
                 async with req.stream("GET", file_url) as r:
+                    if r.status_code != 200:
+                         logger.error(f"Failed to fetch file content: {r.status_code}")
+                         return
                     async for chunk in r.aiter_bytes():
                         yield chunk
                         
