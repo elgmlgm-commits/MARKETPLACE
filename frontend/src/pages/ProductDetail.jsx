@@ -59,12 +59,13 @@ const ProductDetail = () => {
     if (!post) return <div className="p-4 text-center">Item not found.</div>;
 
     const [activeIdx, setActiveIdx] = useState(0);
+    const BACKEND_URL = "https://marketplace-90bl.onrender.com";
 
     const images = post.images && post.images.length > 0 ? post.images : [];
     const activeImage = images[activeIdx];
     let displayUrl = activeImage;
     if (displayUrl && !displayUrl.startsWith('http')) {
-        displayUrl = `${API_URL}${displayUrl}`;
+        displayUrl = `${BACKEND_URL}${displayUrl}`;
     }
 
     return (
@@ -104,7 +105,7 @@ const ProductDetail = () => {
                 {images.length > 1 && (
                     <div className="flex gap-2 overflow-x-auto p-4 scrollbar-hide bg-white dark:bg-zinc-900 border-b dark:border-zinc-800">
                         {images.map((img, idx) => {
-                            let thumbUrl = img.startsWith('http') ? img : `${API_URL}${img}`;
+                            let thumbUrl = img.startsWith('http') ? img : `${BACKEND_URL}${img}`;
                             return (
                                 <button
                                     key={idx}
