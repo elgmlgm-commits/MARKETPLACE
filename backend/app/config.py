@@ -1,10 +1,11 @@
 import os
 from pydantic_settings import BaseSettings
+from typing import Optional
 
 class Settings(BaseSettings):
     BOT_TOKEN: str
     ADMIN_IDS: str
-    CHANNEL_ID: str # Required for notifications
+    CHANNEL_ID: Optional[str] = None # Required for notifications
     DATABASE_URL: str = "sqlite:///./marketplace.db"
     SECRET_KEY: str = "supersecretkey"
     ALGORITHM: str = "HS256"
