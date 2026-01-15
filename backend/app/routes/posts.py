@@ -47,7 +47,7 @@ def get_post(
     return post
 
 @router.post("/", response_model=schemas.Post)
-def create_post(
+async def create_post(
     post: schemas.PostCreate,
     init_data: Optional[str] = Header(None, alias="X-Telegram-Init-Data"),
     bot_secret: Optional[str] = Header(None, alias="X-Bot-Secret"),
@@ -85,7 +85,70 @@ def create_post(
     else:
         raise HTTPException(status_code=401, detail="Not authenticated (Missing Init Data)")
         
-    return crud.create_post(db, post, seller_id=seller_id)
+    db_post = crud.create_post(db, post, seller_id=seller_id)
+
+    # Notify Admin Channel (Async)
+    try:
+        import httpx
+        import json
+        
+        # Build message
+        caption = (
+           f"🆕 <b>New Listing Pending Approval</b>\n\n"
+           f"<b>Title:</b> {db_post.title}\n"
+           f"<b>Price:</b> {db_post.price} ETB\n"
+           f"<b>Category:</b> {db_post.category.name}\n"
+           f"<b>Seller:</b> @{db_post.seller.username or 'Unknown'}\n"
+           f"<b>Source:</b> Web App"
+        )
+        
+        kb = {
+            "inline_keyboard": [
+                [
+                    {"text": "✅ Approve", "callback_data": f"approve_{db_post.id}"},
+                    {"text": "❌ Reject", "callback_data": f"reject_{db_post.id}"}
+                ]
+            ]
+        }
+        
+        api_base = f"https://api.telegram.org/bot{settings.BOT_TOKEN}"
+        payload = {
+            "chat_id": settings.CHANNEL_ID,
+            "caption": caption,
+            "parse_mode": "HTML",
+            "reply_markup": json.dumps(kb)
+        }
+
+        # Handle Image
+        first_img = db_post.images[0] if db_post.images else None
+        
+        async with httpx.AsyncClient() as client:
+            if first_img:
+                # If local static image, construct full URL assuming BACKEND_URL env is set or we know it
+                # Hardcoding Render URL for reliability if env missing?
+                # Or just send text if we can't be sure.
+                # Let's try to send the image URL if it's absolute, or construct it.
+                
+                img_url = first_img
+                if not img_url.startswith("http"):
+                     # It's a relative path /static/...
+                     # We need the public backend URL.
+                     # Let's try to use os.getenv('BACKEND_URL')
+                     import os
+                     backend_url = os.getenv("BACKEND_URL", "https://marketplace-90bl.onrender.com")
+                     img_url = f"{backend_url}{first_img}"
+                
+                payload["photo"] = img_url
+                await client.post(f"{api_base}/sendPhoto", data=payload)
+            else:
+                payload["text"] = caption
+                del payload["caption"]
+                await client.post(f"{api_base}/sendMessage", data=payload)
+                
+    except Exception as e:
+        print(f"Failed to notify admin: {e}")
+
+    return db_post
 
 @router.post("/bot_create", response_model=schemas.Post)
 def bot_create_post(
