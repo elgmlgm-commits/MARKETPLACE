@@ -56,53 +56,54 @@ const Home = () => {
 
     return (
         <div className="p-4 max-w-lg mx-auto">
-            <header className="mb-4">
-                <h1 className="text-2xl font-bold bg-clip-text text-transparent bg-gradient-to-r from-blue-600 to-purple-600 mb-4">Marketplace</h1>
-
-                {/* Search Bar */}
-                <div className="relative">
-                    <input
-                        type="text"
-                        placeholder="Search items..."
-                        value={searchQuery}
-                        onChange={(e) => setSearchQuery(e.target.value)}
-                        className="w-full pl-10 pr-10 py-3 bg-gray-100 dark:bg-zinc-800 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 transition-all"
-                    />
-                    <Search className="absolute left-3 top-3.5 text-gray-400" size={20} />
-
-                    <button
-                        onClick={() => setShowFilters(!showFilters)}
-                        className={`absolute right-3 top-3 p-1 rounded-md transition-colors ${showFilters ? 'bg-blue-100 text-blue-600' : 'text-gray-400 hover:bg-gray-200'}`}
-                    >
-                        <SlidersHorizontal size={18} />
-                    </button>
-                </div>
-
-                {/* Filters Panel */}
-                {showFilters && (
-                    <div className="mt-3 p-4 bg-gray-50 dark:bg-zinc-800/50 rounded-xl border border-gray-100 dark:border-zinc-700 space-y-3 animate-in fade-in slide-in-from-top-2">
-                        <div className="flex justify-between items-center">
-                            <span className="text-sm font-semibold text-gray-700 dark:text-gray-300">Price Range (ETB)</span>
-                        </div>
-                        <div className="flex gap-3">
-                            <input
-                                type="number"
-                                placeholder="Min"
-                                value={priceRange.min}
-                                onChange={(e) => setPriceRange({ ...priceRange, min: e.target.value })}
-                                className="w-1/2 p-2 bg-white dark:bg-zinc-800 border rounded-lg text-sm"
-                            />
-                            <input
-                                type="number"
-                                placeholder="Max"
-                                value={priceRange.max}
-                                onChange={(e) => setPriceRange({ ...priceRange, max: e.target.value })}
-                                className="w-1/2 p-2 bg-white dark:bg-zinc-800 border rounded-lg text-sm"
-                            />
-                        </div>
-                    </div>
-                )}
+            <header className="mb-4 flex items-center justify-center">
+                <img src="/logo.png" alt="Marketplace Logo" className="h-12 w-auto" />
             </header>
+
+            {/* Search Bar */}
+            <div className="relative">
+                <input
+                    type="text"
+                    placeholder="Search items..."
+                    value={searchQuery}
+                    onChange={(e) => setSearchQuery(e.target.value)}
+                    className="w-full pl-10 pr-10 py-3 bg-gray-100 dark:bg-zinc-800 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 transition-all"
+                />
+                <Search className="absolute left-3 top-3.5 text-gray-400" size={20} />
+
+                <button
+                    onClick={() => setShowFilters(!showFilters)}
+                    className={`absolute right-3 top-3 p-1 rounded-md transition-colors ${showFilters ? 'bg-blue-100 text-blue-600' : 'text-gray-400 hover:bg-gray-200'}`}
+                >
+                    <SlidersHorizontal size={18} />
+                </button>
+            </div>
+
+            {/* Filters Panel */}
+            {showFilters && (
+                <div className="mt-3 p-4 bg-gray-50 dark:bg-zinc-800/50 rounded-xl border border-gray-100 dark:border-zinc-700 space-y-3 animate-in fade-in slide-in-from-top-2">
+                    <div className="flex justify-between items-center">
+                        <span className="text-sm font-semibold text-gray-700 dark:text-gray-300">Price Range (ETB)</span>
+                    </div>
+                    <div className="flex gap-3">
+                        <input
+                            type="number"
+                            placeholder="Min"
+                            value={priceRange.min}
+                            onChange={(e) => setPriceRange({ ...priceRange, min: e.target.value })}
+                            className="w-1/2 p-2 bg-white dark:bg-zinc-800 border rounded-lg text-sm"
+                        />
+                        <input
+                            type="number"
+                            placeholder="Max"
+                            value={priceRange.max}
+                            onChange={(e) => setPriceRange({ ...priceRange, max: e.target.value })}
+                            className="w-1/2 p-2 bg-white dark:bg-zinc-800 border rounded-lg text-sm"
+                        />
+                    </div>
+                </div>
+            )}
+
 
             {/* Categories */}
             <div className="flex gap-2 overflow-x-auto pb-4 scrollbar-hide">
@@ -124,26 +125,30 @@ const Home = () => {
             </div>
 
             {/* Product Grid */}
-            {loading ? (
-                <div className="grid grid-cols-2 gap-4 mt-2">
-                    {[1, 2, 3, 4].map(i => (
-                        <div key={i} className="aspect-[3/4] bg-gray-200 dark:bg-zinc-800 rounded-xl animate-pulse" />
-                    ))}
-                </div>
-            ) : (
-                <div className="grid grid-cols-2 gap-4 mt-2">
-                    {posts.map(post => (
-                        <ProductCard key={post.id} post={post} />
-                    ))}
-                </div>
-            )}
+            {
+                loading ? (
+                    <div className="grid grid-cols-2 gap-4 mt-2">
+                        {[1, 2, 3, 4].map(i => (
+                            <div key={i} className="aspect-[3/4] bg-gray-200 dark:bg-zinc-800 rounded-xl animate-pulse" />
+                        ))}
+                    </div>
+                ) : (
+                    <div className="grid grid-cols-2 gap-4 mt-2">
+                        {posts.map(post => (
+                            <ProductCard key={post.id} post={post} />
+                        ))}
+                    </div>
+                )
+            }
 
-            {posts.length === 0 && !loading && (
-                <div className="text-center py-10 text-gray-500">
-                    No items found matching your filters.
-                </div>
-            )}
-        </div>
+            {
+                posts.length === 0 && !loading && (
+                    <div className="text-center py-10 text-gray-500">
+                        No items found matching your filters.
+                    </div>
+                )
+            }
+        </div >
     );
 };
 

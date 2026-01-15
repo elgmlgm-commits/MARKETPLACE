@@ -53,16 +53,36 @@ async def start(update: Update, context: ContextTypes.DEFAULT_TYPE):
     if web_app_url.startswith("https"):
         # Persistent Bottom Keyboard
         kb = [
-            [KeyboardButton("🛍️ Open Store", web_app=WebAppInfo(url=web_app_url))],
-            [KeyboardButton("➕ Sell Item")] # We can handle text "➕ Sell Item" to trigger /sell
+            [KeyboardButton("🛍️ Buy", web_app=WebAppInfo(url=web_app_url))],
+            [KeyboardButton("➕ Sell")] # We can handle text "➕ Sell Item" to trigger /sell
         ]
         reply_cw = ReplyKeyboardMarkup(kb, resize_keyboard=True, persistent=True)
     
-    # Send Welcome Message
-    await update.message.reply_text(
-        f"Hello {user.first_name}! Welcome to the Marketplace Bot.\nUse /sell to list a new item.",
-        reply_markup=reply_cw
+    # Send Welcome Message with Banner
+    banner_path = os.path.join(os.path.dirname(__file__), "banner.png")
+    
+    caption = (
+        f"Hello {user.first_name}!\n\n"
+        "<b>Welcome to the Marketplace!</b> 🚀\n"
+        "Buy and Sell items easily right here.\n\n"
+        "👇 <b>Choose an option below:</b>"
     )
+
+    if os.path.exists(banner_path):
+        with open(banner_path, 'rb') as f:
+            await update.message.reply_photo(
+                photo=f,
+                caption=caption,
+                parse_mode="HTML",
+                reply_markup=reply_cw
+            )
+    else:
+        # Fallback if banner missing
+        await update.message.reply_text(
+            caption,
+            parse_mode="HTML",
+            reply_markup=reply_cw
+        )
 
 async def sell(update: Update, context: ContextTypes.DEFAULT_TYPE):
     """Start selling flow"""
@@ -378,7 +398,7 @@ def main():
     application.add_handler(CommandHandler("start", start))
     
     # Handle "Sell Item" button text to trigger /sell
-    application.add_handler(MessageHandler(filters.Regex("^➕ Sell Item$"), sell))
+    application.add_handler(MessageHandler(filters.Regex("^➕ Sell$"), sell))
     
     application.add_handler(conv_handler)
     application.add_handler(CallbackQueryHandler(admin_action, pattern="^(approve|reject)_"))
