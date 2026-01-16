@@ -509,6 +509,10 @@ async def admin_action(update: Update, context: ContextTypes.DEFAULT_TYPE):
                                 )
                         except Exception as e:
                             logging.error(f"Failed to broadcast to channel: {e}")
+                else:
+                    err_text = await resp.text()
+                    logging.error(f"Approval Failed {resp.status}: {err_text}")
+                    await query.edit_message_caption(caption=f"{query.message.caption}\n\n❌ APPROVAL FAILED: {err_text[:50]}")
 
         elif action == "reject":
              url = f"{BACKEND_URL}/admin/posts/{post_id}/reject?reason=AdminRejected"
@@ -520,6 +524,10 @@ async def admin_action(update: Update, context: ContextTypes.DEFAULT_TYPE):
                             await context.bot.send_message(chat_id=owner_id, text=f"❌ Your post '{post_details['title']}' has been REJECTED by the admin.")
                         except Exception as e:
                             logging.error(f"Failed to notify user {owner_id}: {e}")
+                else:
+                    err_text = await resp.text()
+                    logging.error(f"Rejection Failed {resp.status}: {err_text}")
+                    await query.edit_message_caption(caption=f"{query.message.caption}\n\n❌ REJECTION FAILED: {err_text[:50]}")
 
 def main():
     import sys
