@@ -87,10 +87,11 @@ async def create_post(
         
     db_post = crud.create_post(db, post, seller_id=seller_id)
 
-    # Notify Admin Channel (Async)
+    # Notify Admins (Async)
     try:
         import httpx
         import json
+        from ..config import settings, get_admin_ids
         
         # Build message
         caption = (
@@ -99,6 +100,7 @@ async def create_post(
            f"<b>Price:</b> {db_post.price} ETB\n"
            f"<b>Category:</b> {db_post.category.name}\n"
            f"<b>Seller:</b> @{db_post.seller.username or 'Unknown'}\n"
+           f"<b>Phone:</b> {db_post.phone}\n"
            f"<b>Source:</b> Web App"
         )
         
@@ -111,60 +113,86 @@ async def create_post(
             ]
         }
         
-        target_chat_id = settings.CHANNEL_ID
-        if not target_chat_id:
-             # Fallback to first ADMIN_ID
-             try:
-                 from ..config import get_admin_ids
-                 admins = get_admin_ids()
-                 if admins:
-                     target_chat_id = admins[0]
-                     print(f"WARNING: CHANNEL_ID not set, sending to Admin ID: {target_chat_id}")
-             except Exception:
-                 pass
+        admin_ids = get_admin_ids()
         
-        if not target_chat_id:
-            print("ERROR: No CHANNEL_ID or ADMIN_IDS found. Cannot send notification.")
+        if not admin_ids:
+            print("ERROR: No ADMIN_IDS found. Cannot send notification.")
             return db_post
 
-        payload = {
-            "chat_id": target_chat_id,
-            "caption": caption,
-            "parse_mode": "HTML",
-            "reply_markup": json.dumps(kb)
-        }
-        
         api_base = f"https://api.telegram.org/bot{settings.BOT_TOKEN}"
 
-        # Handle Image
+        # Handle Images
         first_img = db_post.images[0] if db_post.images else None
-        
+        payment_proof = db_post.payment_screenshot
+
         async with httpx.AsyncClient() as client:
-            resp = None
-            if first_img:
-                # If local static image, construct full URL assuming BACKEND_URL env is set or we know it
-                # Hardcoding Render URL for reliability if env missing?
-                # Or just send text if we can't be sure.
-                # Let's try to send the image URL if it's absolute, or construct it.
-                
-                img_url = first_img
-                if not img_url.startswith("http"):
-                     # It's a relative path /static/...
-                     # We need the public backend URL.
-                     # Let's try to use os.getenv('BACKEND_URL')
-                     import os
-                     backend_url = os.getenv("BACKEND_URL", "https://marketplace-90bl.onrender.com")
-                     img_url = f"{backend_url}{first_img}"
-                
-                payload["photo"] = img_url
-                resp = await client.post(f"{api_base}/sendPhoto", data=payload)
-            else:
-                payload["text"] = caption
-                del payload["caption"]
-                resp = await client.post(f"{api_base}/sendMessage", data=payload)
-            
-            if resp.status_code != 200:
-                print(f"Telegram API Error: {resp.text}")
+            for admin_id in admin_ids:
+                try:
+                    # 1. Product Notification
+                    payload = {
+                        "chat_id": admin_id,
+                        "caption": caption,
+                        "parse_mode": "HTML",
+                        "reply_markup": json.dumps(kb)
+                    }
+                    
+                    if first_img:
+                        img_url = first_img
+                        if not img_url.startswith("http") and not img_url.startswith("/"):
+                            # File ID
+                            payload["photo"] = img_url
+                            await client.post(f"{api_base}/sendPhoto", json=payload)
+                        else:
+                            # URL
+                            if img_url.startswith("/"):
+                                import os
+                                backend_url = os.getenv("BACKEND_URL", "https://marketplace-90bl.onrender.com")
+                                img_url = f"{backend_url}{img_url}"
+                            
+                            if "localhost" in img_url or "127.0.0.1" in img_url:
+                                payload["text"] = caption + "\n\n(Image local - view in dashboard)"
+                                del payload["caption"]
+                                await client.post(f"{api_base}/sendMessage", json=payload)
+                            else:
+                                payload["photo"] = img_url
+                                await client.post(f"{api_base}/sendPhoto", json=payload)
+                    else:
+                        payload["text"] = caption
+                        del payload["caption"]
+                        await client.post(f"{api_base}/sendMessage", json=payload)
+
+                    # 2. Payment Proof (Follow-up)
+                    if payment_proof:
+                        proof_payload = {
+                            "chat_id": admin_id,
+                            "caption": "💰 <b>Payment Verification Screenshot</b>",
+                            "parse_mode": "HTML"
+                        }
+                        
+                        proof_url = payment_proof
+                        if not proof_url.startswith("http") and not proof_url.startswith("/"):
+                             # File ID
+                             proof_payload["photo"] = proof_url
+                             await client.post(f"{api_base}/sendPhoto", json=proof_payload)
+                        else:
+                             if proof_url.startswith("/"):
+                                 import os
+                                 backend_url = os.getenv("BACKEND_URL", "https://marketplace-90bl.onrender.com")
+                                 proof_url = f"{backend_url}{proof_url}"
+
+                             if "localhost" in proof_url or "127.0.0.1" in proof_url:
+                                 await client.post(f"{api_base}/sendMessage", json={"chat_id": admin_id, "text": "💰 Payment Proof attached (Local - view in dashboard)"})
+                             else:
+                                 proof_payload["photo"] = proof_url
+                                 await client.post(f"{api_base}/sendPhoto", json=proof_payload)
+
+                except Exception as ex:
+                    print(f"Failed to notify admin {admin_id}: {ex}")
+
+    except Exception as e:
+        print(f"Notification Logic Failed: {e}")
+
+    return db_post
                 
     except Exception as e:
         import traceback
