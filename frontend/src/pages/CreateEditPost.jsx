@@ -64,10 +64,20 @@ const CreateEditPost = () => {
         init();
 
         // Debug: Log Init Data status
+        console.log("DEBUG: Window Telegram Object:", window.Telegram);
+        if (window.Telegram?.WebApp) {
+            console.log("DEBUG: WebApp Object:", window.Telegram.WebApp);
+            console.log("DEBUG: InitData:", window.Telegram.WebApp.initData);
+            console.log("DEBUG: InitDataUnsafe:", window.Telegram.WebApp.initDataUnsafe);
+        } else {
+            console.error("DEBUG: Window.Telegram.WebApp is undefined");
+        }
+
         const tgData = window.Telegram?.WebApp?.initData;
         if (!tgData) {
             console.warn("Telegram Init Data missing!");
-            // alert("Debug: No Connection to Telegram (InitData Missing)"); // Uncomment if needed for user debugging
+            // Temporary: Show alert to user to debug
+            // alert("Debug: InitData Missing! Are you opening from Keyboard or Link?"); 
         }
     }, [id, isEdit]);
 
