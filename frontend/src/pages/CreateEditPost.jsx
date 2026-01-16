@@ -175,6 +175,33 @@ const CreateEditPost = () => {
 
     if (loading) return <div className="flex justify-center p-10"><Loader2 className="animate-spin" /></div>;
 
+    // Check Auth
+    const isAuthMissing = !window.Telegram?.WebApp?.initData;
+
+    // Allow bypassing for localhost dev if needed, or strictly enforce
+    // For now, if missing, show blocking error
+    if (isAuthMissing) {
+        return (
+            <div className="p-8 flex flex-col items-center justify-center text-center h-screen">
+                <div className="w-16 h-16 bg-red-100 text-red-600 rounded-full flex items-center justify-center mb-4">
+                    <X size={32} />
+                </div>
+                <h2 className="text-xl font-bold mb-2">Access Denied</h2>
+                <p className="text-gray-600 mb-6">
+                    This app can only be used inside Telegram.
+                </p>
+                <div className="bg-gray-100 p-4 rounded-lg text-left text-xs font-mono mb-4 w-full">
+                    <p>Debug Info:</p>
+                    <p>Platform: {window.Telegram?.WebApp?.platform || "External Browser"}</p>
+                    <p>InitData: Missing ❌</p>
+                </div>
+                <p className="text-sm text-gray-500">
+                    Please close this window and open the <b>"Ethio Mart"</b> bot in Telegram.
+                </p>
+            </div>
+        );
+    }
+
     return (
         <div className="p-4 pb-24 max-w-2xl mx-auto">
             <header className="flex items-center gap-3 mb-6">
