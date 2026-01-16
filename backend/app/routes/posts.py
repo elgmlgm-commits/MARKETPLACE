@@ -154,13 +154,13 @@ async def create_post(
                                 backend_url = os.getenv("BACKEND_URL", "https://marketplace-90bl.onrender.com")
                                 img_url = f"{backend_url}{img_url}"
                             
+                            # If localhost is STILL in the URL (meaning env var was bad or default was bad)
                             if "localhost" in img_url or "127.0.0.1" in img_url:
-                                payload["text"] = caption + "\n\n(Image local - view in dashboard)"
-                                del payload["caption"]
-                                await client.post(f"{api_base}/sendMessage", json=payload)
-                            else:
-                                payload["photo"] = img_url
-                                await client.post(f"{api_base}/sendPhoto", json=payload)
+                                 # Override with production URL just in case
+                                 img_url = f"https://marketplace-90bl.onrender.com{first_img}"
+                            
+                            payload["photo"] = img_url
+                            await client.post(f"{api_base}/sendPhoto", json=payload)
                     else:
                         payload["text"] = caption
                         del payload["caption"]
@@ -186,10 +186,11 @@ async def create_post(
                                  proof_url = f"{backend_url}{proof_url}"
 
                              if "localhost" in proof_url or "127.0.0.1" in proof_url:
-                                 await client.post(f"{api_base}/sendMessage", json={"chat_id": admin_id, "text": "💰 Payment Proof attached (Local - view in dashboard)"})
-                             else:
-                                 proof_payload["photo"] = proof_url
-                                 await client.post(f"{api_base}/sendPhoto", json=proof_payload)
+                                 # Hardcode Prod URL
+                                 proof_url = f"https://marketplace-90bl.onrender.com{payment_proof}"
+                                 
+                             proof_payload["photo"] = proof_url
+                             await client.post(f"{api_base}/sendPhoto", json=proof_payload)
 
                 except Exception as ex:
                     print(f"Failed to notify admin {admin_id}: {ex}")
