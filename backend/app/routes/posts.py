@@ -96,6 +96,7 @@ async def create_post(
     try:
         import httpx
         import json
+        import os
         from ..config import settings, get_admin_ids
         
         # Build message
@@ -141,26 +142,33 @@ async def create_post(
                         "reply_markup": json.dumps(kb)
                     }
                     
+                    # Logic: If local file, open and upload. If URL/ID, send as parameter.
+                    # We need to handle async file opening properly or just use synchronous open since it's small/rare.
+                    # Using 'files' parameter in httpx.
+                    
+                    files = None
+                    
                     if first_img:
-                        img_url = first_img
-                        if not img_url.startswith("http") and not img_url.startswith("/"):
-                            # File ID
-                            payload["photo"] = img_url
-                            await client.post(f"{api_base}/sendPhoto", json=payload)
+                        if first_img.startswith("/"):
+                             # Local File (e.g. /static/images/foo.jpg)
+                             # Remove leading slash for os.path.join if needed, or use relative
+                             local_path = first_img.lstrip("/") 
+                             if os.path.exists(local_path):
+                                 files = {"photo": open(local_path, "rb")}
+                                 # When sending files, 'photo' param in JSON is ignored/conflicting?
+                                 # Telegram API: multipart/form-data with 'photo' field.
+                                 # We must NOT send JSON body for params if uploading files, usually.
+                                 # We send data=payload.
+                                 await client.post(f"{api_base}/sendPhoto", data=payload, files=files)
+                             else:
+                                 # Fallback to text if file missing
+                                 payload["text"] = caption + "\n\n(Image missing on server)"
+                                 del payload["caption"]
+                                 await client.post(f"{api_base}/sendMessage", json=payload)
                         else:
-                            # URL
-                            if img_url.startswith("/"):
-                                import os
-                                backend_url = os.getenv("BACKEND_URL", "https://marketplace-90bl.onrender.com")
-                                img_url = f"{backend_url}{img_url}"
-                            
-                            # If localhost is STILL in the URL (meaning env var was bad or default was bad)
-                            if "localhost" in img_url or "127.0.0.1" in img_url:
-                                 # Override with production URL just in case
-                                 img_url = f"https://marketplace-90bl.onrender.com{first_img}"
-                            
-                            payload["photo"] = img_url
-                            await client.post(f"{api_base}/sendPhoto", json=payload)
+                             # URL or File ID
+                             payload["photo"] = first_img
+                             await client.post(f"{api_base}/sendPhoto", json=payload)
                     else:
                         payload["text"] = caption
                         del payload["caption"]
@@ -174,22 +182,16 @@ async def create_post(
                             "parse_mode": "HTML"
                         }
                         
-                        proof_url = payment_proof
-                        if not proof_url.startswith("http") and not proof_url.startswith("/"):
-                             # File ID
-                             proof_payload["photo"] = proof_url
-                             await client.post(f"{api_base}/sendPhoto", json=proof_payload)
+                        pf_files = None
+                        if payment_proof.startswith("/"):
+                             local_path = payment_proof.lstrip("/")
+                             if os.path.exists(local_path):
+                                 pf_files = {"photo": open(local_path, "rb")}
+                                 await client.post(f"{api_base}/sendPhoto", data=proof_payload, files=pf_files)
+                             else:
+                                 await client.post(f"{api_base}/sendMessage", json={"chat_id": admin_id, "text": "💰 Payment Proof missing on server"})
                         else:
-                             if proof_url.startswith("/"):
-                                 import os
-                                 backend_url = os.getenv("BACKEND_URL", "https://marketplace-90bl.onrender.com")
-                                 proof_url = f"{backend_url}{proof_url}"
-
-                             if "localhost" in proof_url or "127.0.0.1" in proof_url:
-                                 # Hardcode Prod URL
-                                 proof_url = f"https://marketplace-90bl.onrender.com{payment_proof}"
-                                 
-                             proof_payload["photo"] = proof_url
+                             proof_payload["photo"] = payment_proof
                              await client.post(f"{api_base}/sendPhoto", json=proof_payload)
 
                 except Exception as ex:
