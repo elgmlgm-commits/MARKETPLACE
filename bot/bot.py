@@ -101,8 +101,8 @@ async def sell(update: Update, context: ContextTypes.DEFAULT_TYPE):
 
     # Ask User: Add New or Manage
     keyboard = [
-        [InlineKeyboardButton("➕ Add New Item", callback_data="ACTION_ADD")],
-        [InlineKeyboardButton("📂 My Listings", callback_data="ACTION_MANAGE")]
+        [InlineKeyboardButton("➕ Add New Item (Web)", web_app=WebAppInfo(url=f"{os.getenv('FRONTEND_URL')}/create"))],
+        [InlineKeyboardButton("📂 My Listings (Web)", web_app=WebAppInfo(url=f"{os.getenv('FRONTEND_URL')}/mine"))]
     ]
     reply_markup = InlineKeyboardMarkup(keyboard)
     await update.message.reply_text("What would you like to do?", reply_markup=reply_markup)

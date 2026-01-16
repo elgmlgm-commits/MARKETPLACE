@@ -60,7 +60,7 @@ class PostBase(BaseModel):
     category_id: int
 
 class PostCreate(PostBase):
-    pass
+    payment_screenshot: Optional[str] = None
 
 class PostUpdate(BaseModel):
     title: Optional[str] = None
@@ -70,6 +70,7 @@ class PostUpdate(BaseModel):
     phone: Optional[str] = None
     images: Optional[List[str]] = None
     status: Optional[str] = None # Admin only really, but maybe seller can "close" it?
+    payment_screenshot: Optional[str] = None
 
 class Post(PostBase):
     id: int

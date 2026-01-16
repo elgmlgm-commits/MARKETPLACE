@@ -20,6 +20,7 @@ const CreateEditPost = () => {
     const [phone, setPhone] = useState("");
     const [contactInfo, setContactInfo] = useState("");
     const [images, setImages] = useState([]); // List of strings (IDs or URLs)
+    const [paymentImage, setPaymentImage] = useState(""); // Single string (URL)
 
     // Initial Fetch
     useEffect(() => {
@@ -40,7 +41,11 @@ const CreateEditPost = () => {
                     setCategoryId(p.category_id);
                     setPhone(p.phone || "");
                     setContactInfo(p.contact_info || "");
+                    setContactInfo(p.contact_info || "");
                     setImages(p.images || []);
+                    if (p.payment?.screenshot_file_id) {
+                        setPaymentImage(p.payment.screenshot_file_id);
+                    }
                 } else {
                     // Pre-fill user data if available from Telegram
                     const tgUser = window.Telegram?.WebApp?.initDataUnsafe?.user;
@@ -109,7 +114,9 @@ const CreateEditPost = () => {
             category_id: parseInt(categoryId),
             phone,
             contact_info: contactInfo,
-            images
+            contact_info: contactInfo,
+            images,
+            payment_screenshot: paymentImage || null
         };
 
         try {

@@ -48,6 +48,17 @@ def create_post(db: Session, post: schemas.PostCreate, seller_id: int):
     db.add(db_post)
     db.commit()
     db.refresh(db_post)
+
+    # Create Payment if screenshot provided
+    if post.payment_screenshot:
+        db_payment = models.Payment(
+            post_id=db_post.id,
+            screenshot_file_id=post.payment_screenshot
+        )
+        db.add(db_payment)
+        db.commit()
+        db.refresh(db_post)
+
     return db_post
 
 def get_posts(
@@ -108,6 +119,17 @@ def update_post(db: Session, post_id: int, updates: schemas.PostUpdate):
         return None
     
     update_data = updates.dict(exclude_unset=True)
+
+    # Handle Payment Update specifically
+    payment_screenshot = update_data.pop('payment_screenshot', None)
+    if payment_screenshot:
+        # Check if payment exists
+        if post.payment:
+             post.payment.screenshot_file_id = payment_screenshot
+        else:
+             db_payment = models.Payment(post_id=post_id, screenshot_file_id=payment_screenshot)
+             db.add(db_payment)
+
     for key, value in update_data.items():
         setattr(post, key, value)
     

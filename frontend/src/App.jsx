@@ -5,6 +5,7 @@ import ProductDetail from './pages/ProductDetail';
 import Admin from './pages/Admin';
 
 import CreateEditPost from './pages/CreateEditPost';
+import MyListings from './pages/MyListings';
 
 function App() {
   useEffect(() => {
@@ -23,6 +24,7 @@ function App() {
           <Route path="/product/:id" element={<ProductDetail />} />
           <Route path="/create" element={<CreateEditPost />} />
           <Route path="/edit/:id" element={<CreateEditPost />} />
+          <Route path="/mine" element={<MyListings />} />
           <Route path="/admin" element={<Admin />} />
         </Routes>
       </div>
