@@ -20,7 +20,8 @@ const CreateEditPost = () => {
     const [phone, setPhone] = useState("");
     const [contactInfo, setContactInfo] = useState("");
     const [images, setImages] = useState([]); // List of strings (IDs or URLs)
-    const [paymentImage, setPaymentImage] = useState(""); // Single string (URL)
+    const [images, setImages] = useState([]); // List of strings (IDs or URLs)
+    const [paymentScreenshot, setPaymentScreenshot] = useState(""); // Single string (URL)
 
     // Initial Fetch
     useEffect(() => {
@@ -43,8 +44,8 @@ const CreateEditPost = () => {
                     setContactInfo(p.contact_info || "");
                     setContactInfo(p.contact_info || "");
                     setImages(p.images || []);
-                    if (p.payment?.screenshot_file_id) {
-                        setPaymentImage(p.payment.screenshot_file_id);
+                    if (p.payment_screenshot) {
+                        setPaymentScreenshot(p.payment_screenshot);
                     }
                 } else {
                     // Pre-fill user data if available from Telegram
@@ -99,10 +100,36 @@ const CreateEditPost = () => {
         setImages(images.filter((_, i) => i !== index));
     };
 
+    const handlePaymentUpload = async (e) => {
+        const file = e.target.files?.[0];
+        if (!file) return;
+
+        try {
+            const formData = new FormData();
+            formData.append('file', file);
+
+            const res = await api.post('/upload/', formData, {
+                headers: { 'Content-Type': 'multipart/form-data' }
+            });
+            setPaymentScreenshot(res.data.url);
+        } catch (error) {
+            console.error("Payment upload failed", error);
+            alert("Failed to upload payment screenshot");
+        }
+    };
+
     const handleSubmit = async (e) => {
         e.preventDefault();
-        if (!title || !price || !categoryId || images.length === 0) {
-            alert("Please fill required fields and upload at least one image.");
+
+        // Validation
+        if (!title || !price || !categoryId || images.length === 0 || !phone) {
+            alert("Please fill all required fields (including Phone and Images).");
+            return;
+        }
+
+        const phoneRegex = /^(09|07)\d{8}$/;
+        if (!phoneRegex.test(phone)) {
+            alert("Invalid Ethiopian Phone Number. Must start with 09 or 07 and be 10 digits long.");
             return;
         }
 
@@ -116,7 +143,7 @@ const CreateEditPost = () => {
             contact_info: contactInfo,
             contact_info: contactInfo,
             images,
-            payment_screenshot: paymentImage || null
+            payment_screenshot: paymentScreenshot || null
         };
 
         try {
@@ -215,8 +242,53 @@ const CreateEditPost = () => {
 
                 {/* Phone */}
                 <div>
-                    <label className="block text-sm font-medium mb-1">Phone Number</label>
-                    <input type="tel" value={phone} onChange={e => setPhone(e.target.value)} className="w-full p-3 rounded-xl bg-gray-100 dark:bg-zinc-800 border-none focus:ring-2 ring-blue-500" placeholder="e.g., 0911..." />
+                    <label className="block text-sm font-medium mb-1">Phone Number (Mandatory) *</label>
+                    <input
+                        type="tel"
+                        value={phone}
+                        onChange={e => {
+                            const val = e.target.value.replace(/\D/g, ''); // Only numbers
+                            if (val.length <= 10) setPhone(val);
+                        }}
+                        className="w-full p-3 rounded-xl bg-gray-100 dark:bg-zinc-800 border-none focus:ring-2 ring-blue-500"
+                        placeholder="09... or 07..."
+                        required
+                    />
+                    <p className="text-xs text-gray-500 mt-1">Must be 10 digits, starting with 09 or 07.</p>
+                </div>
+
+                {/* Payment Screenshot */}
+                <div>
+                    <label className="block text-sm font-medium mb-2">Payment Verification</label>
+                    <div className="border border-gray-200 dark:border-zinc-800 rounded-xl p-4 bg-gray-50 dark:bg-zinc-900">
+                        <p className="text-sm text-gray-600 dark:text-gray-400 mb-3">
+                            Upload a screenshot of your payment receipt.
+                        </p>
+
+                        {paymentScreenshot ? (
+                            <div className="relative w-full max-w-[200px] aspect-[3/4] rounded-lg overflow-hidden border border-gray-200">
+                                <img
+                                    src={paymentScreenshot.startsWith('/') ? `${import.meta.env.VITE_BACKEND_URL}${paymentScreenshot}` : paymentScreenshot}
+                                    className="w-full h-full object-cover"
+                                />
+                                <button
+                                    type="button"
+                                    onClick={() => setPaymentScreenshot("")}
+                                    className="absolute top-2 right-2 bg-black/50 text-white rounded-full p-1"
+                                >
+                                    <X size={16} />
+                                </button>
+                            </div>
+                        ) : (
+                            <label className="flex items-center gap-3 cursor-pointer">
+                                <div className="w-16 h-16 flex items-center justify-center bg-gray-200 dark:bg-zinc-800 rounded-lg text-gray-400">
+                                    <Upload size={24} />
+                                </div>
+                                <span className="text-blue-600 font-medium">Upload Screenshot</span>
+                                <input type="file" accept="image/*" onChange={handlePaymentUpload} className="hidden" />
+                            </label>
+                        )}
+                    </div>
                 </div>
 
                 {/* Submit */}

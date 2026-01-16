@@ -83,6 +83,7 @@ class Post(PostBase):
     seller: User
     category: Category
     payment: Optional[Payment] = None
+    payment_screenshot: Optional[str] = None
 
     class Config:
         from_attributes = True

@@ -501,31 +501,39 @@ async def admin_action(update: Update, context: ContextTypes.DEFAULT_TYPE):
                     # Notify Channel (Broadcast)
                     if CHANNEL_ID:
                         try:
-                            # Extract file_id from proxy URL: /proxy/image/AgAC...
-                            # or just use the whole URL if it works? No, send_photo prefers file_id or http.
-                            # Localhost http won't work for Telegram servers.
                             img_url = post_details.get('images', [])[0]
-                            file_id = img_url.split('/')[-1] if img_url else None
+                            photo_to_send = None
                             
-                            if file_id:
+                            # Determine if File ID or URL
+                            if img_url:
+                                if img_url.startswith("http"):
+                                    # External URL (unlikely for file_id, but generic)
+                                    photo_to_send = img_url
+                                elif img_url.startswith("/"):
+                                    # Local Static File -> Construct URL
+                                    # Use BACKEND_URL. Ensure it's reachable by Telegram.
+                                    # If BACKEND_URL is localhost, this fails. But we assume Prod.
+                                    photo_to_send = f"{BACKEND_URL}{img_url}"
+                                    logging.info(f"Broadcasting Web Image: {photo_to_send}")
+                                else:
+                                    # Assume File ID
+                                    photo_to_send = img_url
+
+                            if photo_to_send:
                                 web_app_url = os.getenv("FRONTEND_URL", "http://localhost:5173")
-                                # Deep link to product? web_app_url + f"/product/{post_id}" ?
-                                # Telegram WebApp `start_param` is best but complex to setup right now.
-                                # Simple: Just open Store.
-                                
                                 channel_caption = (
                                     f"✨ <b>New Arrival!</b>\n\n"
                                     f"📦 <b>{post_details['title']}</b>\n"
                                     f"💰 {post_details['price']} ETB\n\n"
                                     f"<i>{post_details['description'][:100]}...</i>\n\n"
-                                    f"👇 Buy now in the store!"
+                                    f"🛍️ <a href=\"{web_app_url}/product/{post_id}\">Buy Now</a>"
                                 )
                                 
-                                kb = [[InlineKeyboardButton("🛍️ Shop Now", url=web_app_url)]]
+                                kb = [[InlineKeyboardButton("🛍️ Shop Now", url=f"{web_app_url}/product/{post_id}")]]
                                 
                                 await context.bot.send_photo(
                                     chat_id=CHANNEL_ID,
-                                    photo=file_id,
+                                    photo=photo_to_send,
                                     caption=channel_caption,
                                     parse_mode="HTML",
                                     reply_markup=InlineKeyboardMarkup(kb)

@@ -71,6 +71,18 @@ def migrate_phone():
         except Exception as e:
             return {"message": f"Migration failed (maybe column exists): {e}"}
 
+@app.get("/migrate_payment")
+def migrate_payment():
+    from sqlalchemy import text
+    from .database import engine
+    with engine.connect() as conn:
+        try:
+            conn.execute(text("ALTER TABLE posts ADD COLUMN payment_screenshot VARCHAR"))
+            conn.commit()
+            return {"message": "Migration successful: Added payment_screenshot column"}
+        except Exception as e:
+            return {"message": f"Migration failed (maybe column exists): {e}"}
+
 import httpx
 from fastapi.responses import StreamingResponse
 

@@ -35,6 +35,7 @@ class Post(Base):
     status = Column(String, default="PENDING") # PENDING, APPROVED, REJECTED
     rejection_reason = Column(String, nullable=True)
     channel_message_id = Column(Integer, nullable=True)
+    payment_screenshot = Column(String, nullable=True)
     created_at = Column(DateTime(timezone=True), server_default=func.now())
     updated_at = Column(DateTime(timezone=True), onupdate=func.now())
 
