@@ -498,48 +498,6 @@ async def admin_action(update: Update, context: ContextTypes.DEFAULT_TYPE):
                         except Exception as e:
                             logging.error(f"Failed to notify user {owner_id}: {e}")
                     
-                    # Notify Channel (Broadcast)
-                    if CHANNEL_ID:
-                        try:
-                            img_url = post_details.get('images', [])[0]
-                            photo_to_send = None
-                            
-                            # Determine if File ID or URL
-                            if img_url:
-                                if img_url.startswith("http"):
-                                    # External URL (unlikely for file_id, but generic)
-                                    photo_to_send = img_url
-                                elif img_url.startswith("/"):
-                                    # Local Static File -> Construct URL
-                                    # Use BACKEND_URL. Ensure it's reachable by Telegram.
-                                    # If BACKEND_URL is localhost, this fails. But we assume Prod.
-                                    photo_to_send = f"{BACKEND_URL}{img_url}"
-                                    logging.info(f"Broadcasting Web Image: {photo_to_send}")
-                                else:
-                                    # Assume File ID
-                                    photo_to_send = img_url
-
-                            if photo_to_send:
-                                web_app_url = os.getenv("FRONTEND_URL", "http://localhost:5173")
-                                channel_caption = (
-                                    f"✨ <b>New Arrival!</b>\n\n"
-                                    f"📦 <b>{post_details['title']}</b>\n"
-                                    f"💰 {post_details['price']} ETB\n\n"
-                                    f"<i>{post_details['description'][:100]}...</i>\n\n"
-                                    f"🛍️ <a href=\"{web_app_url}/product/{post_id}\">Buy Now</a>"
-                                )
-                                
-                                kb = [[InlineKeyboardButton("🛍️ Shop Now", url=f"{web_app_url}/product/{post_id}")]]
-                                
-                                await context.bot.send_photo(
-                                    chat_id=CHANNEL_ID,
-                                    photo=photo_to_send,
-                                    caption=channel_caption,
-                                    parse_mode="HTML",
-                                    reply_markup=InlineKeyboardMarkup(kb)
-                                )
-                        except Exception as e:
-                            logging.error(f"Failed to broadcast to channel: {e}")
                 else:
                     err_text = await resp.text()
                     logging.error(f"Approval Failed {resp.status}: {err_text}")
