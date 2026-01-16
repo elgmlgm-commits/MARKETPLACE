@@ -20,7 +20,7 @@ const CreateEditPost = () => {
     const [phone, setPhone] = useState("");
     const [contactInfo, setContactInfo] = useState("");
     const [images, setImages] = useState([]); // List of strings (IDs or URLs)
-    const [images, setImages] = useState([]); // List of strings (IDs or URLs)
+
     const [paymentScreenshot, setPaymentScreenshot] = useState(""); // Single string (URL)
 
     // Initial Fetch
@@ -42,7 +42,7 @@ const CreateEditPost = () => {
                     setCategoryId(p.category_id);
                     setPhone(p.phone || "");
                     setContactInfo(p.contact_info || "");
-                    setContactInfo(p.contact_info || "");
+
                     setImages(p.images || []);
                     if (p.payment_screenshot) {
                         setPaymentScreenshot(p.payment_screenshot);
@@ -141,7 +141,7 @@ const CreateEditPost = () => {
             category_id: parseInt(categoryId),
             phone,
             contact_info: contactInfo,
-            contact_info: contactInfo,
+
             images,
             payment_screenshot: paymentScreenshot || null
         };
