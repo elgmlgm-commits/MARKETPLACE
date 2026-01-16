@@ -120,12 +120,14 @@ async def create_post(
         }
         
         admin_ids = get_admin_ids()
+        print(f"DEBUG: Admin IDs found: {admin_ids}")
         
         if not admin_ids:
             print("ERROR: No ADMIN_IDS found. Cannot send notification.")
             return db_post
 
         api_base = f"https://api.telegram.org/bot{settings.BOT_TOKEN}"
+        print(f"DEBUG: Sending notification to API: {api_base.replace(settings.BOT_TOKEN, '***')}")
 
         # Handle Images
         first_img = db_post.images[0] if db_post.images else None
@@ -134,6 +136,7 @@ async def create_post(
         async with httpx.AsyncClient() as client:
             for admin_id in admin_ids:
                 try:
+                    print(f"DEBUG: Notifying Admin {admin_id}")
                     # 1. Product Notification
                     payload = {
                         "chat_id": admin_id,
