@@ -320,6 +320,16 @@ const CreateEditPost = () => {
                         {submitting ? "Saving..." : (isEdit ? "Update Listing" : "Create Listing")}
                     </button>
                 </div>
+
+                {/* DEBUG SECTION */}
+                <div className="mt-8 p-4 bg-gray-100 dark:bg-zinc-900 rounded-lg text-xs font-mono overflow-auto">
+                    <p className="font-bold mb-2">Debug Info:</p>
+                    <p>Init Data Present: {window.Telegram?.WebApp?.initData ? "✅ YES" : "❌ NO"}</p>
+                    <p>Platform: {window.Telegram?.WebApp?.platform || "Unknown"}</p>
+                    <div className="opacity-50 mt-2 truncate">
+                        {window.Telegram?.WebApp?.initData || "(Empty)"}
+                    </div>
+                </div>
             </form>
         </div>
     );
