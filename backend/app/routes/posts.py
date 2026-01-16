@@ -201,13 +201,6 @@ async def create_post(
         print(f"Notification Logic Failed: {e}")
 
     return db_post
-                
-    except Exception as e:
-        import traceback
-        traceback.print_exc()
-        print(f"Failed to notify admin: {e}")
-
-    return db_post
 
 @router.post("/bot_create", response_model=schemas.Post)
 def bot_create_post(
