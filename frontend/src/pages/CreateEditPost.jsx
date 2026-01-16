@@ -122,8 +122,8 @@ const CreateEditPost = () => {
         e.preventDefault();
 
         // Validation
-        if (!title || !price || !categoryId || images.length === 0 || !phone) {
-            alert("Please fill all required fields (including Phone and Images).");
+        if (!title || !price || !categoryId || images.length === 0 || !phone || !paymentScreenshot) {
+            alert("Please fill all required fields (including Phone, Images, and Payment Verification).");
             return;
         }
 
