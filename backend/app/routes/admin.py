@@ -37,13 +37,88 @@ def get_pending_posts(
     return crud.get_posts(db, status="PENDING")
 
 @router.post("/posts/{post_id}/approve")
-def approve_post(
+async def approve_post(
     post_id: int,
     user_data: dict = Depends(verify_admin),
     db: Session = Depends(database.get_db)
 ):
-    # Status updated to APPROVED. 
-    return crud.update_post_status(db, post_id, "APPROVED")
+    # 1. Update Status
+    updated_post = crud.update_post_status(db, post_id, "APPROVED")
+    
+    # 2. Broadcast to Channel (Async)
+    try:
+        from ..config import settings
+        import httpx
+        import json
+        import os
+        
+        channel_id = settings.CHANNEL_ID
+        if not channel_id:
+            print("Warning: No CHANNEL_ID set, skipping broadcast.")
+            return updated_post
+
+        # Construct Caption
+        web_app_url = settings.FRONTEND_URL
+        # Fallback if not set
+        if not web_app_url or "localhost" in web_app_url:
+             web_app_url = "https://t.me/EthioMartBot/app" # Generic fallback or need real one
+        
+        caption = (
+            f"✨ <b>New Arrival!</b>\n\n"
+            f"📦 <b>{updated_post.title}</b>\n"
+            f"💰 {updated_post.price} ETB\n"
+            f"📂 {updated_post.category.name}\n\n"
+            f"<i>{updated_post.description[:100]}...</i>\n\n"
+            f"📞 Contact: {updated_post.phone}\n"
+        )
+        
+        # Button to Web App (Direct Link)
+        # Using Direct Mini App Link format if possible, otherwise web link
+        # Format: https://t.me/botusername/appname?startapp=command
+        # We don't know bot username easily here without config.
+        # We'll use the HTTPS URL.
+        kb = {
+            "inline_keyboard": [[
+                {"text": "🛍️ Buy Now", "url": f"{web_app_url}/product/{post_id}"}
+            ]]
+        }
+
+        api_base = f"https://api.telegram.org/bot{settings.BOT_TOKEN}"
+        first_img = updated_post.images[0] if updated_post.images else None
+        
+        async with httpx.AsyncClient() as client:
+            payload = {
+                "chat_id": channel_id,
+                "caption": caption,
+                "parse_mode": "HTML",
+                "reply_markup": json.dumps(kb)
+            }
+            
+            files = None
+            if first_img:
+                if first_img.startswith("/"):
+                     # Local File
+                     local_path = first_img.lstrip("/")
+                     if os.path.exists(local_path):
+                         files = {"photo": open(local_path, "rb")}
+                         await client.post(f"{api_base}/sendPhoto", data=payload, files=files)
+                     else:
+                         payload["text"] = caption + "\n\n(Image missing)"
+                         del payload["caption"]
+                         await client.post(f"{api_base}/sendMessage", json=payload)
+                else:
+                    # Generic URL or ID
+                    payload["photo"] = first_img
+                    await client.post(f"{api_base}/sendPhoto", json=payload)
+            else:
+                payload["text"] = caption
+                del payload["caption"]
+                await client.post(f"{api_base}/sendMessage", json=payload)
+
+    except Exception as e:
+        print(f"Broadcast Failed: {e}")
+
+    return updated_post
 
 @router.post("/posts/{post_id}/reject")
 def reject_post(
