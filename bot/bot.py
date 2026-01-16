@@ -410,14 +410,37 @@ async def payment(update: Update, context: ContextTypes.DEFAULT_TYPE):
                          ]
                          
                          try:
-                             # Send payment screenshot directly using file_id
-                             await context.bot.send_photo(
-                                 chat_id=admin_id, 
-                                 photo=context.user_data['payment_screenshot_id'],
-                                 caption=caption,
-                                 parse_mode="HTML",
-                                 reply_markup=InlineKeyboardMarkup(keyboard)
-                             )
+                             # 1. Send Product Image (First one)
+                             product_file_id = context.user_data.get('images', [])[0] if context.user_data.get('images') else None
+                             # If we only stored proxies, we might not have the file_id handy if uploaded via Web?
+                             # Wait, if uploaded via Bot, 'images' has file_ids.
+                             # If uploaded via Web, we don't use this flow.
+                             
+                             if product_file_id:
+                                  await context.bot.send_photo(
+                                      chat_id=admin_id,
+                                      photo=product_file_id,
+                                      caption=caption,
+                                      parse_mode="HTML",
+                                      reply_markup=InlineKeyboardMarkup(keyboard)
+                                  )
+                             else:
+                                  await context.bot.send_message(
+                                      chat_id=admin_id,
+                                      text=caption,
+                                      parse_mode="HTML",
+                                      reply_markup=InlineKeyboardMarkup(keyboard)
+                                  )
+
+                             # 2. Send Payment Screenshot (Follow-up)
+                             payment_id = context.user_data.get('payment_screenshot_id')
+                             if payment_id:
+                                 await context.bot.send_photo(
+                                     chat_id=admin_id, 
+                                     photo=payment_id,
+                                     caption=f"🧾 Payment Proof for #{post_id}",
+                                     parse_mode="HTML"
+                                 )
                          except Exception as e:
                              logging.error(f"Failed to send admin notification: {e}")
                          
