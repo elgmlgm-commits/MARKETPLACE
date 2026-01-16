@@ -268,7 +268,7 @@ const CreateEditPost = () => {
                         {paymentScreenshot ? (
                             <div className="relative w-full max-w-[200px] aspect-[3/4] rounded-lg overflow-hidden border border-gray-200">
                                 <img
-                                    src={paymentScreenshot.startsWith('/') ? `${import.meta.env.VITE_BACKEND_URL}${paymentScreenshot}` : paymentScreenshot}
+                                    src={paymentScreenshot.startsWith('/') ? `${API_URL}${paymentScreenshot}` : paymentScreenshot}
                                     className="w-full h-full object-cover"
                                 />
                                 <button

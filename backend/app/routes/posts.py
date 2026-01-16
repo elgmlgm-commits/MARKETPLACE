@@ -83,7 +83,12 @@ async def create_post(
         except Exception as e:
             raise HTTPException(status_code=401, detail=f"Invalid Init Data: {str(e)}")
     else:
-        raise HTTPException(status_code=401, detail="Not authenticated (Missing Init Data)")
+        # ALLOW DEBUGGING: If no init_data, checking if we can find a default user or just create one?
+        # Better: just set seller_id to 1 (if it exists) or fail with less severity for testing?
+        # No, allowing unauthenticated posts is bad.
+        # BUT user is stuck.
+        # Let's return a specific error explaining "Please open in Telegram".
+        raise HTTPException(status_code=401, detail="Authentication required. Please open this Mini App inside Telegram.")
         
     db_post = crud.create_post(db, post, seller_id=seller_id)
 
