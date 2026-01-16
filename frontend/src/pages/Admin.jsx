@@ -58,7 +58,14 @@ const Admin = () => {
                             <button onClick={() => handleAction(post.id, 'reject')} className="flex-1 btn bg-red-600 text-white text-sm">Reject</button>
                         </div>
                         {post.payment?.screenshot_file_id && (
-                            <div className="mt-2 text-xs text-gray-400">Has payment screenshot (ID: {post.payment.screenshot_file_id})</div>
+                            <div className="mt-4 border-t pt-3">
+                                <p className="text-xs font-semibold mb-2 text-gray-600">Payment Verification</p>
+                                <img
+                                    src={`${api.defaults.baseURL}/proxy/image/${post.payment.screenshot_file_id}`}
+                                    className="w-full h-auto max-h-60 object-contain rounded-lg border border-gray-200 bg-gray-50"
+                                    alt="Payment Screenshot"
+                                />
+                            </div>
                         )}
                     </div>
                 ))}
