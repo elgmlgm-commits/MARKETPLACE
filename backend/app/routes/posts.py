@@ -221,11 +221,24 @@ async def create_post(
                                      sent_success = True
                                  else:
                                      print(f"DEBUG: Image file NOT FOUND at {local_path}")
-                                     # File missing
-                                     payload["text"] = caption + "\n\n(Image missing on server)"
-                                     del payload["caption"]
-                                     await client.post(f"{api_base}/sendMessage", json=payload)
-                                     sent_success = True
+                                     # FALLBACK: Try Public URL
+                                     # If settings.BACKEND_URL is set (e.g. https://myapp.onrender.com)
+                                     # and relative_path is static/images/file.jpg
+                                     # We constructs full URL.
+                                     
+                                     backend_url = settings.BACKEND_URL
+                                     if "localhost" not in backend_url and backend_url:
+                                          public_img_url = f"{backend_url}/{relative_path.replace(os.path.sep, '/')}"
+                                          print(f"DEBUG: Trying Public URL Fallback: {public_img_url}")
+                                          payload["photo"] = public_img_url
+                                          await client.post(f"{api_base}/sendPhoto", json=payload)
+                                          sent_success = True
+                                     else:
+                                          # File missing
+                                          payload["text"] = caption + "\n\n(Image missing on server & No Public URL)"
+                                          del payload["caption"]
+                                          await client.post(f"{api_base}/sendMessage", json=payload)
+                                          sent_success = True
                             else:
                                  # URL or File ID
                                  payload["photo"] = first_img
@@ -258,9 +271,18 @@ async def create_post(
                                      pf_files = {"photo": open(local_path, "rb")}
                                      await client.post(f"{api_base}/sendPhoto", data=proof_payload, files=pf_files)
                                  else:
-                                     await client.post(f"{api_base}/sendMessage", json={"chat_id": admin_id, "text": "💰 Payment Proof missing on server"})
+                                     # FALLBACK: Try Public URL for Payment
+                                     backend_url = settings.BACKEND_URL
+                                     if "localhost" not in backend_url and backend_url:
+                                          relative_path = payment_screenshot.lstrip("/")
+                                          public_img_url = f"{backend_url}/{relative_path.replace(os.path.sep, '/')}"
+                                          print(f"DEBUG: Payment Fallback URL: {public_img_url}")
+                                          proof_payload["photo"] = public_img_url
+                                          await client.post(f"{api_base}/sendPhoto", json=proof_payload)
+                                     else:
+                                         await client.post(f"{api_base}/sendMessage", json={"chat_id": admin_id, "text": "💰 Payment Proof missing on server"})
                             else:
-                                 proof_payload["photo"] = payment_proof
+                                 proof_payload["photo"] = payment_screenshot
                                  await client.post(f"{api_base}/sendPhoto", json=proof_payload)
                         except Exception as pay_err:
                              print(f"Failed to send payment proof: {pay_err}")
