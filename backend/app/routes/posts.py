@@ -7,61 +7,122 @@ router = APIRouter(prefix="/posts", tags=["posts"])
 
 
 
-@router.get("/debug_notify")
-async def debug_notify():
-    """
-    DEBUG ENDPOINT: Test Admin Notifications
-    """
-    import httpx
-    import os
-    from ..config import settings, get_admin_ids
-    
-    results = {
-        "env_bot_token": "FOUND" if settings.BOT_TOKEN else "MISSING",
-        "env_admin_ids_raw": settings.ADMIN_IDS,
-        "parsed_admin_ids": [],
-        "attempts": []
-    }
-    
+
+    # Notify Admins (Async)
     try:
-        admin_ids = get_admin_ids()
-        results["parsed_admin_ids"] = admin_ids
-    except Exception as e:
-        results["error_parsing_ids"] = str(e)
-        return results
-
-    if not admin_ids:
-        results["error"] = "No Admin IDs parsed"
-        return results
+        import httpx
+        import json
+        import os
+        from ..config import settings, get_admin_ids
         
-    api_base = f"https://api.telegram.org/bot{settings.BOT_TOKEN}"
-    
-    async with httpx.AsyncClient() as client:
-        for admin_id in admin_ids:
-            attempt = {"id": admin_id, "status": "pending"}
-            try:
-                payload = {
-                    "chat_id": admin_id,
-                    "text": "🔍 DEBUG: This is a test notification from your Marketplace Backend."
-                }
-                resp = await client.post(f"{api_base}/sendMessage", json=payload)
-                attempt["http_status"] = resp.status_code
-                attempt["response"] = resp.text
-                if resp.status_code == 200:
-                    attempt["status"] = "success"
-                else:
-                    attempt["status"] = "failed"
-            except Exception as e:
-                attempt["status"] = "error"
-                attempt["error"] = str(e)
-                
-            results["attempts"].append(attempt)
-            
-    return results
+        # Build message
+        caption = (
+           f"🆕 <b>New Listing Pending Approval</b>\n\n"
+           f"<b>Title:</b> {db_post.title}\n"
+           f"<b>Price:</b> {db_post.price} ETB\n"
+           f"<b>Category:</b> {db_post.category.name}\n"
+           f"<b>Seller:</b> @{db_post.seller.username or 'Unknown'}\n"
+           f"<b>Phone:</b> {db_post.phone}\n"
+           f"<b>Source:</b> Web App"
+        )
+        
+        kb = {
+            "inline_keyboard": [
+                [
+                    {"text": "✅ Approve", "callback_data": f"approve_{db_post.id}"},
+                    {"text": "❌ Reject", "callback_data": f"reject_{db_post.id}"}
+                ]
+            ]
+        }
+        
+        admin_ids = get_admin_ids()
+        
+        if not admin_ids:
+            print("ERROR: No ADMIN_IDS found. Cannot send notification.")
+            return db_post
 
-@router.get("/categories", response_model=List[schemas.Category])
-def get_categories(db: Session = Depends(database.get_db)):
-    return crud.get_categories(db)
+        api_base = f"https://api.telegram.org/bot{settings.BOT_TOKEN}"
+
+        # Handle Images
+        first_img = db_post.images[0] if db_post.images else None
+        payment_proof = db_post.payment_screenshot
+
+        async with httpx.AsyncClient() as client:
+            for admin_id in admin_ids:
+                try:
+                    # 1. Product Notification
+                    payload = {
+                        "chat_id": admin_id,
+                        "caption": caption,
+                        "parse_mode": "HTML",
+                        "reply_markup": json.dumps(kb)
+                    }
+                    
+                    sent_success = False
+                    
+                    if first_img:
+                        try:
+                            if first_img.startswith("/"):
+                                 # Local File
+                                 local_path = first_img.lstrip("/") 
+                                 if os.path.exists(local_path):
+                                     files = {"photo": open(local_path, "rb")}
+                                     # Note: data=payload for multipart/form-data
+                                     await client.post(f"{api_base}/sendPhoto", data=payload, files=files)
+                                     sent_success = True
+                                 else:
+                                     # File missing
+                                     payload["text"] = caption + "\n\n(Image missing on server)"
+                                     del payload["caption"]
+                                     await client.post(f"{api_base}/sendMessage", json=payload)
+                                     sent_success = True
+                            else:
+                                 # URL or File ID
+                                 payload["photo"] = first_img
+                                 await client.post(f"{api_base}/sendPhoto", json=payload)
+                                 sent_success = True
+                        except Exception as img_err:
+                            print(f"Failed to send image to {admin_id}: {img_err}")
+                            # Fallback will trigger below
+                            sent_success = False
+
+                    if not sent_success:
+                        # Fallback to text
+                        payload["text"] = caption
+                        if "caption" in payload: del payload["caption"]
+                        if "photo" in payload: del payload["photo"]
+                        await client.post(f"{api_base}/sendMessage", json=payload)
+
+                    # 2. Payment Proof (Follow-up)
+                    if payment_proof:
+                        proof_payload = {
+                            "chat_id": admin_id,
+                            "caption": "💰 <b>Payment Verification Screenshot</b>",
+                            "parse_mode": "HTML"
+                        }
+                        
+                        try:
+                            if payment_proof.startswith("/"):
+                                 local_path = payment_proof.lstrip("/")
+                                 if os.path.exists(local_path):
+                                     pf_files = {"photo": open(local_path, "rb")}
+                                     await client.post(f"{api_base}/sendPhoto", data=proof_payload, files=pf_files)
+                                 else:
+                                     await client.post(f"{api_base}/sendMessage", json={"chat_id": admin_id, "text": "💰 Payment Proof missing on server"})
+                            else:
+                                 proof_payload["photo"] = payment_proof
+                                 await client.post(f"{api_base}/sendPhoto", json=proof_payload)
+                        except Exception as pay_err:
+                             print(f"Failed to send payment proof: {pay_err}")
+                             await client.post(f"{api_base}/sendMessage", json={"chat_id": admin_id, "text": "💰 Payment Proof Error (Check logs)"})
+
+                except Exception as ex:
+                    print(f"Failed to notify admin {admin_id}: {ex}")
+
+    except Exception as e:
+        print(f"Notification Logic Failed: {e}")
+
+    return db_post
 
 @router.get("/", response_model=List[schemas.Post])
 def get_posts(
