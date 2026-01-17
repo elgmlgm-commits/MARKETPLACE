@@ -293,6 +293,22 @@ async def create_post(
 
     except Exception as e:
         print(f"Notification Logic Failed: {e}")
+        # CRASH REPORTER: Try to tell the admin what happened
+        try:
+             import httpx
+             from ..config import settings, get_admin_ids
+             api_base = f"https://api.telegram.org/bot{settings.BOT_TOKEN}"
+             # We assume get_admin_ids works since debug worked
+             err_admins = get_admin_ids()
+             if err_admins:
+                 async with httpx.AsyncClient() as client:
+                     for aid in err_admins:
+                         await client.post(
+                             f"{api_base}/sendMessage", 
+                             json={"chat_id": aid, "text": f"⚠️ <b>Backend Notification Error:</b>\n{str(e)}", "parse_mode": "HTML"}
+                         )
+        except:
+             pass
 
     return db_post
 
