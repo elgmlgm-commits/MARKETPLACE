@@ -60,6 +60,11 @@ def create_post(db: Session, post: schemas.PostCreate, seller_id: int):
         db.commit()
         db.refresh(db_post)
 
+    db.refresh(db_post)
+    
+    # Eager load relationships for notification usage
+    db.refresh(db_post, attribute_names=['category', 'seller'])
+
     return db_post
 
 def get_posts(
