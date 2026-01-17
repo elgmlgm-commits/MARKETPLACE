@@ -206,13 +206,21 @@ async def create_post(
                         try:
                             if first_img.startswith("/"):
                                  # Local File
-                                 local_path = first_img.lstrip("/") 
+                                 # Construct absolute path to ensure we look in the right place
+                                 # Assuming app/static/images is where they are
+                                 current_dir = os.getcwd() # Should be backend/
+                                 relative_path = first_img.lstrip("/") # static/images/uuid...
+                                 local_path = os.path.join(current_dir, relative_path)
+                                 
+                                 print(f"DEBUG: Looking for image at {local_path}")
+                                 
                                  if os.path.exists(local_path):
                                      files = {"photo": open(local_path, "rb")}
                                      # Note: data=payload for multipart/form-data
                                      await client.post(f"{api_base}/sendPhoto", data=payload, files=files)
                                      sent_success = True
                                  else:
+                                     print(f"DEBUG: Image file NOT FOUND at {local_path}")
                                      # File missing
                                      payload["text"] = caption + "\n\n(Image missing on server)"
                                      del payload["caption"]
