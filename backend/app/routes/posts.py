@@ -9,6 +9,59 @@ router = APIRouter(prefix="/posts", tags=["posts"])
 
 
 
+
+@router.get("/debug_notify")
+async def debug_notify():
+    """
+    DEBUG ENDPOINT: Test Admin Notifications
+    """
+    import httpx
+    import os
+    from ..config import settings, get_admin_ids
+    
+    results = {
+        "env_bot_token": "FOUND" if settings.BOT_TOKEN else "MISSING",
+        "env_admin_ids_raw": settings.ADMIN_IDS,
+        "parsed_admin_ids": [],
+        "attempts": []
+    }
+    
+    try:
+        admin_ids = get_admin_ids()
+        results["parsed_admin_ids"] = admin_ids
+    except Exception as e:
+        results["error_parsing_ids"] = str(e)
+        return results
+
+    if not admin_ids:
+        results["error"] = "No Admin IDs parsed"
+        return results
+        
+    api_base = f"https://api.telegram.org/bot{settings.BOT_TOKEN}"
+    
+    async with httpx.AsyncClient() as client:
+        for admin_id in admin_ids:
+            attempt = {"id": admin_id, "status": "pending"}
+            try:
+                payload = {
+                    "chat_id": admin_id,
+                    "text": "🔍 DEBUG: This is a test notification from your Marketplace Backend."
+                }
+                resp = await client.post(f"{api_base}/sendMessage", json=payload)
+                attempt["http_status"] = resp.status_code
+                attempt["response"] = resp.text
+                if resp.status_code == 200:
+                    attempt["status"] = "success"
+                else:
+                    attempt["status"] = "failed"
+            except Exception as e:
+                attempt["status"] = "error"
+                attempt["error"] = str(e)
+                
+            results["attempts"].append(attempt)
+            
+    return results
+
 @router.get("/categories", response_model=List[schemas.Category])
 def get_categories(db: Session = Depends(database.get_db)):
     return crud.get_categories(db)
