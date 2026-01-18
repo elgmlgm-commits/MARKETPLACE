@@ -546,6 +546,25 @@ async def error_handler(update: object, context: ContextTypes.DEFAULT_TYPE) -> N
         except:
             pass
 
+def clear_webhook_sync():
+    """Clear any existing webhook and pending updates before starting polling (sync version)"""
+    import urllib.request
+    import json
+    import time
+
+    api_url = f"https://api.telegram.org/bot{BOT_TOKEN}/deleteWebhook?drop_pending_updates=true"
+
+    # Wait a bit to let any previous instance shut down
+    logging.info("Waiting 5 seconds for previous instance to shut down...")
+    time.sleep(5)
+
+    try:
+        with urllib.request.urlopen(api_url, timeout=10) as response:
+            result = json.loads(response.read().decode())
+            logging.info(f"Webhook cleared: {result}")
+    except Exception as e:
+        logging.error(f"Failed to clear webhook: {e}")
+
 def main():
     import sys
     import asyncio
@@ -553,6 +572,10 @@ def main():
     # Fix for aiodns/aiohttp on Windows
     if sys.platform == 'win32':
         asyncio.set_event_loop_policy(asyncio.WindowsSelectorEventLoopPolicy())
+
+    # Clear webhook and pending updates BEFORE building the application
+    logging.info("Clearing webhook and pending updates...")
+    clear_webhook_sync()
 
     # Debug Secret Loading
     secret = os.getenv("BOT_SECRET", "NOT_SET")
