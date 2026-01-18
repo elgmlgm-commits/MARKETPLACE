@@ -166,19 +166,24 @@ const ProductDetail = () => {
                             </div>
                             <div>
                                 <p className="text-sm font-semibold">Seller Info</p>
-                                <p className="text-sm text-gray-500 flex items-center gap-1">
-                                    {post.contact_info ? (
-                                        <span>@{post.contact_info.replace('@', '')}</span>
-                                    ) : (
-                                        <span className="italic text-gray-400">No Username</span>
-                                    )}
+                                <p className="text-sm text-gray-500 flex flex-col">
+                                    {/* Name or Username */}
+                                    <span className="font-bold text-gray-700 dark:text-gray-300">
+                                        {post.seller_name ? post.seller_name : (post.contact_info ? `@${post.contact_info.replace('@', '')}` : 'No Name')}
+                                    </span>
 
-                                    {post.phone && (
-                                        <>
-                                            <span className="mx-1">•</span>
+                                    {/* Username (if name exists) & Phone */}
+                                    <span className="text-xs flex items-center gap-2 mt-1">
+                                        {post.seller_name && post.contact_info && (
+                                            <span>@{post.contact_info.replace('@', '')}</span>
+                                        )}
+                                        {post.seller_name && post.contact_info && post.phone && (
+                                            <span>•</span>
+                                        )}
+                                        {post.phone && (
                                             <span>{post.phone}</span>
-                                        </>
-                                    )}
+                                        )}
+                                    </span>
                                 </p>
                             </div>
                         </div>

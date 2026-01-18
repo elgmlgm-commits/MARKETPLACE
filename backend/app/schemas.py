@@ -56,6 +56,7 @@ class PostBase(BaseModel):
     description: str
     images: List[str]
     contact_info: str
+    seller_name: Optional[str] = None
     phone: Optional[str] = None
     category_id: int
 
@@ -67,6 +68,7 @@ class PostUpdate(BaseModel):
     price: Optional[float] = None
     description: Optional[str] = None
     contact_info: Optional[str] = None
+    seller_name: Optional[str] = None
     phone: Optional[str] = None
     images: Optional[List[str]] = None
     status: Optional[str] = None # Admin only really, but maybe seller can "close" it?

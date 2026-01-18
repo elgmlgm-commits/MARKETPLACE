@@ -31,6 +31,7 @@ class Post(Base):
     description = Column(Text)
     images = Column(JSON) # List of image URLs/File IDs
     contact_info = Column(String)
+    seller_name = Column(String, nullable=True)
     phone = Column(String, nullable=True)
     status = Column(String, default="PENDING") # PENDING, APPROVED, REJECTED
     rejection_reason = Column(String, nullable=True)

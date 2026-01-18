@@ -19,6 +19,7 @@ const CreateEditPost = () => {
     const [categoryId, setCategoryId] = useState("");
     const [phone, setPhone] = useState("");
     const [contactInfo, setContactInfo] = useState("");
+    const [sellerName, setSellerName] = useState("");
     const [images, setImages] = useState([]); // List of strings (IDs or URLs)
 
     const [paymentScreenshot, setPaymentScreenshot] = useState(""); // Single string (URL)
@@ -42,6 +43,7 @@ const CreateEditPost = () => {
                     setCategoryId(p.category_id);
                     setPhone(p.phone || "");
                     setContactInfo(p.contact_info || "");
+                    setSellerName(p.seller_name || "");
 
                     setImages(p.images || []);
                     if (p.payment_screenshot) {
@@ -151,6 +153,7 @@ const CreateEditPost = () => {
             category_id: parseInt(categoryId),
             phone,
             contact_info: contactInfo,
+            seller_name: sellerName,
 
             images,
             payment_screenshot: paymentScreenshot || null
@@ -282,6 +285,11 @@ const CreateEditPost = () => {
                 <div>
                     <label className="block text-sm font-medium mb-1">Description</label>
                     <textarea value={description} onChange={e => setDescription(e.target.value)} disabled={isEdit} className="w-full p-3 rounded-xl bg-gray-100 dark:bg-zinc-800 border-none focus:ring-2 ring-blue-500 min-h-[100px] disabled:opacity-60" placeholder="Details about the item..." />
+                </div>
+
+                <div>
+                    <label className="block text-sm font-medium mb-1">Company/Seller Name (Optional)</label>
+                    <input type="text" value={sellerName} onChange={e => setSellerName(e.target.value)} disabled={isEdit} className="w-full p-3 rounded-xl bg-gray-100 dark:bg-zinc-800 border-none focus:ring-2 ring-blue-500 disabled:opacity-60" placeholder="e.g. Acme corp or John Doe" />
                 </div>
 
                 {/* Phone */}
