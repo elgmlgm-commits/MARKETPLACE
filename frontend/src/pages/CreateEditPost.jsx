@@ -212,6 +212,11 @@ const CreateEditPost = () => {
             </header>
 
             <form onSubmit={handleSubmit} className="space-y-4">
+                {isEdit && (
+                    <div className="bg-yellow-50 border border-yellow-200 text-yellow-800 p-3 rounded-lg text-sm">
+                        <b>Note:</b> You can only edit the Price of an active listing. To change other details, please create a new listing.
+                    </div>
+                )}
                 {/* Images */}
                 <div>
                     <label className="block text-sm font-medium mb-2">Images (Max 6)</label>
@@ -233,12 +238,14 @@ const CreateEditPost = () => {
                                         }
                                     }}
                                 />
-                                <button type="button" onClick={() => removeImage(idx)} className="absolute top-1 right-1 bg-black/50 text-white rounded-full p-1">
-                                    <X size={12} />
-                                </button>
+                                {!isEdit && (
+                                    <button type="button" onClick={() => removeImage(idx)} className="absolute top-1 right-1 bg-black/50 text-white rounded-full p-1">
+                                        <X size={12} />
+                                    </button>
+                                )}
                             </div>
                         ))}
-                        {images.length < 6 && (
+                        {images.length < 6 && !isEdit && (
                             <label className="w-24 h-24 flex flex-col items-center justify-center border-2 border-dashed border-gray-300 rounded-lg cursor-pointer hover:bg-gray-50 dark:hover:bg-zinc-800">
                                 <Upload size={24} className="text-gray-400" />
                                 <span className="text-xs text-gray-400 mt-1">Add</span>
@@ -251,13 +258,13 @@ const CreateEditPost = () => {
                 {/* Title */}
                 <div>
                     <label className="block text-sm font-medium mb-1">Title *</label>
-                    <input type="text" value={title} onChange={e => setTitle(e.target.value)} className="w-full p-3 rounded-xl bg-gray-100 dark:bg-zinc-800 border-none focus:ring-2 ring-blue-500" placeholder="Item name" required />
+                    <input type="text" value={title} onChange={e => setTitle(e.target.value)} disabled={isEdit} className="w-full p-3 rounded-xl bg-gray-100 dark:bg-zinc-800 border-none focus:ring-2 ring-blue-500 disabled:opacity-60" placeholder="Item name" required />
                 </div>
 
                 {/* Category */}
                 <div>
                     <label className="block text-sm font-medium mb-1">Category *</label>
-                    <select value={categoryId} onChange={e => setCategoryId(e.target.value)} className="w-full p-3 rounded-xl bg-gray-100 dark:bg-zinc-800 border-none focus:ring-2 ring-blue-500" required>
+                    <select value={categoryId} onChange={e => setCategoryId(e.target.value)} disabled={isEdit} className="w-full p-3 rounded-xl bg-gray-100 dark:bg-zinc-800 border-none focus:ring-2 ring-blue-500 disabled:opacity-60" required>
                         <option value="">Select Category</option>
                         {categories.map(c => (
                             <option key={c.id} value={c.id}>{c.name}</option>
@@ -274,7 +281,7 @@ const CreateEditPost = () => {
                 {/* Description */}
                 <div>
                     <label className="block text-sm font-medium mb-1">Description</label>
-                    <textarea value={description} onChange={e => setDescription(e.target.value)} className="w-full p-3 rounded-xl bg-gray-100 dark:bg-zinc-800 border-none focus:ring-2 ring-blue-500 min-h-[100px]" placeholder="Details about the item..." />
+                    <textarea value={description} onChange={e => setDescription(e.target.value)} disabled={isEdit} className="w-full p-3 rounded-xl bg-gray-100 dark:bg-zinc-800 border-none focus:ring-2 ring-blue-500 min-h-[100px] disabled:opacity-60" placeholder="Details about the item..." />
                 </div>
 
                 {/* Phone */}
@@ -287,7 +294,8 @@ const CreateEditPost = () => {
                             const val = e.target.value.replace(/\D/g, ''); // Only numbers
                             if (val.length <= 10) setPhone(val);
                         }}
-                        className="w-full p-3 rounded-xl bg-gray-100 dark:bg-zinc-800 border-none focus:ring-2 ring-blue-500"
+                        disabled={isEdit}
+                        className="w-full p-3 rounded-xl bg-gray-100 dark:bg-zinc-800 border-none focus:ring-2 ring-blue-500 disabled:opacity-60"
                         placeholder="09... or 07..."
                         required
                     />
@@ -320,18 +328,18 @@ const CreateEditPost = () => {
                                 <button
                                     type="button"
                                     onClick={() => setPaymentScreenshot("")}
-                                    className="absolute top-2 right-2 bg-black/50 text-white rounded-full p-1"
+                                    className={`absolute top-2 right-2 bg-black/50 text-white rounded-full p-1 ${isEdit ? 'hidden' : ''}`}
                                 >
                                     <X size={16} />
                                 </button>
                             </div>
                         ) : (
-                            <label className="flex items-center gap-3 cursor-pointer">
+                            <label className={`flex items-center gap-3 cursor-pointer ${isEdit ? 'pointer-events-none opacity-60' : ''}`}>
                                 <div className="w-16 h-16 flex items-center justify-center bg-gray-200 dark:bg-zinc-800 rounded-lg text-gray-400">
                                     <Upload size={24} />
                                 </div>
                                 <span className="text-blue-600 font-medium">Upload Screenshot</span>
-                                <input type="file" accept="image/*" onChange={handlePaymentUpload} className="hidden" />
+                                <input type="file" accept="image/*" onChange={handlePaymentUpload} disabled={isEdit} className="hidden" />
                             </label>
                         )}
                     </div>
