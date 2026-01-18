@@ -133,9 +133,15 @@ async def create_post(
             user_data = auth.validate_init_data(init_data)
             user = crud.get_user_by_telegram_id(db, user_data["id"])
             if not user:
-                # Option 1: Create on the fly? Or fail.
-                # Usually user is created on /start.
-                raise HTTPException(status_code=401, detail="User not registered")
+                # Auto-Register User on the fly
+                # This happens if they didn't start the bot but opened the web app directly
+                user_in = schemas.UserCreate(
+                    telegram_id=user_data["id"],
+                    username=user_data.get("username"),
+                    role="user"
+                )
+                user = crud.create_user(db, user_in)
+                print(f"DEBUG: Auto-registered user {user.telegram_id} during post creation")
             seller_id = user.id
         except Exception as e:
             raise HTTPException(status_code=401, detail=f"Invalid Init Data: {str(e)}")

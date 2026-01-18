@@ -2,7 +2,12 @@
   "permissions": {
     "allow": [
       "Bash(python -m py_compile:*)",
-      "Bash(cat:*)"
+      "Bash(cat:*)",
+      "Bash(git add:*)",
+      "Bash(git commit:*)",
+      "Bash(git push:*)",
+      "Bash(xargs ls:*)",
+      "Bash(grep:*)"
     ]
   }
 }
