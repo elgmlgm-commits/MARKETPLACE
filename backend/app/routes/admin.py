@@ -71,10 +71,10 @@ async def approve_post(
                 f"📞 Contact: {updated_post.phone}\n"
             )
 
-            # Button using bot deep link with startapp parameter (forces fresh Mini App)
+            # Button using web_app (direct Mini App open)
             kb = {
                 "inline_keyboard": [[
-                    {"text": "🛍️ Buy Now", "url": f"https://t.me/EthioMartBot/app?startapp=product_{post_id}"}
+                    {"text": "🛍️ Buy Now", "web_app": {"url": f"{web_app_url}/product/{post_id}"}}
                 ]]
             }
 
@@ -127,12 +127,16 @@ async def approve_post(
             f"Tap below to view details!"
         )
 
-        # Button using bot deep link with startapp parameter and timestamp (forces fresh Mini App)
+        # Button using web_app with timestamp query param (forces page reload)
         import time
         timestamp = int(time.time())
+        web_app_url = settings.FRONTEND_URL
+        if not web_app_url or "localhost" in web_app_url:
+            web_app_url = "https://marketplace-three-umber.vercel.app"
+
         kb = {
             "inline_keyboard": [[
-                {"text": "👀 View Listing", "url": f"https://t.me/EthioMartBot/app?startapp=product_{post_id}_{timestamp}"}
+                {"text": "👀 View Listing", "web_app": {"url": f"{web_app_url}/product/{post_id}?t={timestamp}"}}
             ]]
         }
 

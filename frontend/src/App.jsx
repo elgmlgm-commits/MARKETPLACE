@@ -39,10 +39,21 @@ function DeepLinkHandler() {
       }
     }
 
-    // Also check the actual URL path for direct URL access
+    // Check the actual URL path (handles direct web_app links with ?t=timestamp)
     const currentPath = window.location.pathname;
+    const urlParams = new URLSearchParams(window.location.search);
+    const timestamp = urlParams.get('t');
+
+    // If we have a different path or a new timestamp parameter, navigate
     if (currentPath !== '/' && currentPath !== location.pathname) {
       navigate(currentPath, { replace: true });
+    } else if (timestamp && currentPath === location.pathname) {
+      // Same path but new timestamp - force re-render by navigating
+      const lastTimestamp = sessionStorage.getItem('lastTimestamp');
+      if (lastTimestamp !== timestamp) {
+        sessionStorage.setItem('lastTimestamp', timestamp);
+        navigate(currentPath, { replace: true });
+      }
     }
   }, [location.pathname, navigate]);
 
