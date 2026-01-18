@@ -462,66 +462,94 @@ async def cancel(update: Update, context: ContextTypes.DEFAULT_TYPE):
 
 async def admin_action(update: Update, context: ContextTypes.DEFAULT_TYPE):
     query = update.callback_query
-    await query.answer()
-    
+
+    try:
+        await query.answer()
+    except Exception as e:
+        logging.error(f"Failed to answer callback query: {e}")
+
     data = query.data
-    action, post_id = data.split("_")
-    post_id = int(post_id)
+    logging.info(f"Admin action received: {data}")
+
+    try:
+        action, post_id = data.split("_", 1)
+        post_id = int(post_id)
+    except ValueError as e:
+        logging.error(f"Invalid callback data format: {data}")
+        return
     
-    async with aiohttp.ClientSession() as session:
-        headers = {"X-Bot-Secret": os.getenv("BOT_SECRET", "supersecretbotkey")}
-        # Actually Admin routes require initData usually, but we are the Bot.
-        # We should add a "Bot Admin" endpoint or reuse the header idea.
-        # But wait, the admin endpoints in `admin.py` require initData.
-        # I cannot easily spoof initData.
-        # I will use a separate mechanism or just assume the Bot can call a "service" endpoint.
-        # Let's just use the `crud` directly? No, separate process.
-        # I will update `admin.py` to allow X-Bot-Secret too.
-        
-        # Helper to get post details for notification
-        async def get_post_details(pid):
-            async with session.get(f"{BACKEND_URL}/posts/{pid}") as r:
-                if r.status == 200: return await r.json()
-            return None
+    try:
+        async with aiohttp.ClientSession() as session:
+            headers = {"X-Bot-Secret": os.getenv("BOT_SECRET", "supersecretbotkey")}
+            logging.info(f"Using BACKEND_URL: {BACKEND_URL}")
 
-        post_details = await get_post_details(post_id)
-        owner_id = post_details.get('telegram_id') if post_details else None
+            # Helper to get post details for notification
+            async def get_post_details(pid):
+                try:
+                    async with session.get(f"{BACKEND_URL}/posts/{pid}") as r:
+                        if r.status == 200:
+                            return await r.json()
+                        logging.error(f"Failed to get post {pid}: {r.status}")
+                except Exception as e:
+                    logging.error(f"Error getting post details: {e}")
+                return None
 
-        if action == "approve":
-            url = f"{BACKEND_URL}/admin/posts/{post_id}/approve"
-            async with session.post(url, headers=headers) as resp:
-                if resp.status == 200:
-                    await query.edit_message_caption(caption=f"{query.message.caption}\n\n✅ APPROVED")
-                    if owner_id:
-                        try:
-                            await context.bot.send_message(chat_id=owner_id, text=f"✅ Your post '{post_details['title']}' has been APPROVED and is now live in the store!")
-                        except Exception as e:
-                            logging.error(f"Failed to notify user {owner_id}: {e}")
-                    
-                else:
-                    err_text = await resp.text()
-                    logging.error(f"Approval Failed {resp.status}: {err_text}")
-                    await query.edit_message_caption(caption=f"{query.message.caption}\n\n❌ APPROVAL FAILED: {err_text[:50]}")
+            post_details = await get_post_details(post_id)
+            owner_id = post_details.get('telegram_id') if post_details else None
+            logging.info(f"Post details: {post_details}, owner_id: {owner_id}")
 
-        elif action == "reject":
-             url = f"{BACKEND_URL}/admin/posts/{post_id}/reject?reason=AdminRejected"
-             async with session.post(url, headers=headers) as resp:
-                if resp.status == 200:
-                     await query.edit_message_caption(caption=f"{query.message.caption}\n\n❌ REJECTED")
-                     if owner_id:
-                        try:
-                            await context.bot.send_message(chat_id=owner_id, text=f"❌ Your post '{post_details['title']}' has been REJECTED by the admin.")
-                        except Exception as e:
-                            logging.error(f"Failed to notify user {owner_id}: {e}")
-                else:
-                    err_text = await resp.text()
-                    logging.error(f"Rejection Failed {resp.status}: {err_text}")
-                    await query.edit_message_caption(caption=f"{query.message.caption}\n\n❌ REJECTION FAILED: {err_text[:50]}")
+            if action == "approve":
+                url = f"{BACKEND_URL}/admin/posts/{post_id}/approve"
+                logging.info(f"Calling approve URL: {url}")
+                async with session.post(url, headers=headers) as resp:
+                    if resp.status == 200:
+                        await query.edit_message_caption(caption=f"{query.message.caption}\n\n✅ APPROVED")
+                        if owner_id:
+                            try:
+                                await context.bot.send_message(chat_id=owner_id, text=f"✅ Your post '{post_details['title']}' has been APPROVED and is now live in the store!")
+                            except Exception as e:
+                                logging.error(f"Failed to notify user {owner_id}: {e}")
+                    else:
+                        err_text = await resp.text()
+                        logging.error(f"Approval Failed {resp.status}: {err_text}")
+                        await query.edit_message_caption(caption=f"{query.message.caption}\n\n❌ APPROVAL FAILED: {err_text[:100]}")
+
+            elif action == "reject":
+                url = f"{BACKEND_URL}/admin/posts/{post_id}/reject?reason=AdminRejected"
+                logging.info(f"Calling reject URL: {url}")
+                async with session.post(url, headers=headers) as resp:
+                    if resp.status == 200:
+                        await query.edit_message_caption(caption=f"{query.message.caption}\n\n❌ REJECTED")
+                        if owner_id:
+                            try:
+                                await context.bot.send_message(chat_id=owner_id, text=f"❌ Your post '{post_details['title']}' has been REJECTED by the admin.")
+                            except Exception as e:
+                                logging.error(f"Failed to notify user {owner_id}: {e}")
+                    else:
+                        err_text = await resp.text()
+                        logging.error(f"Rejection Failed {resp.status}: {err_text}")
+                        await query.edit_message_caption(caption=f"{query.message.caption}\n\n❌ REJECTION FAILED: {err_text[:100]}")
+
+    except Exception as e:
+        logging.error(f"Admin action error: {e}")
+        try:
+            await query.edit_message_caption(caption=f"{query.message.caption}\n\n❌ ERROR: {str(e)[:50]}")
+        except:
+            pass
+
+async def error_handler(update: object, context: ContextTypes.DEFAULT_TYPE) -> None:
+    """Log errors caused by updates."""
+    logging.error(f"Exception while handling an update: {context.error}")
+    if update and hasattr(update, 'callback_query') and update.callback_query:
+        try:
+            await update.callback_query.answer("An error occurred. Please try again.")
+        except:
+            pass
 
 def main():
     import sys
     import asyncio
-    
+
     # Fix for aiodns/aiohttp on Windows
     if sys.platform == 'win32':
         asyncio.set_event_loop_policy(asyncio.WindowsSelectorEventLoopPolicy())
@@ -529,6 +557,7 @@ def main():
     # Debug Secret Loading
     secret = os.getenv("BOT_SECRET", "NOT_SET")
     logging.info(f"DEBUG: Loaded BOT_SECRET prefix: {secret[:4]}...")
+    logging.info(f"DEBUG: BACKEND_URL is: {BACKEND_URL}")
 
     application = Application.builder().token(BOT_TOKEN).build()
 
@@ -562,6 +591,9 @@ def main():
 
     application.add_handler(conv_handler)
     application.add_handler(CallbackQueryHandler(admin_action, pattern="^(approve|reject)_"))
+
+    # Add error handler
+    application.add_error_handler(error_handler)
 
     print("Bot is polling...")
     application.run_polling(drop_pending_updates=True, allowed_updates=Update.ALL_TYPES)
