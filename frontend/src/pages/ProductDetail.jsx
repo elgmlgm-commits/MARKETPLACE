@@ -25,6 +25,7 @@ const ProductDetail = () => {
             try {
                 const res = await api.get(`/posts/${id}`);
                 setPost(res.data);
+                setIsLiked(res.data.is_favorited || false);
                 setFormData({
                     title: res.data.title,
                     price: res.data.price,

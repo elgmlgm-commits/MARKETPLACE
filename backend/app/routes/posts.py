@@ -76,12 +76,13 @@ def get_posts(
     max_price: Optional[float] = None,
     skip: int = 0,
     limit: int = 20,
+    init_data: Optional[str] = Header(None, alias="X-Telegram-Init-Data"),
     db: Session = Depends(database.get_db)
 ):
     """
     Get generic approved posts for the marketplace.
     """
-    return crud.get_posts(
+    posts = crud.get_posts(
         db, 
         category_id=category_id, 
         seller_id=seller_id, 
@@ -92,15 +93,52 @@ def get_posts(
         skip=skip, 
         limit=limit
     )
+    
+    # Check Favorites
+    if init_data:
+        try:
+            user_data = auth.validate_init_data(init_data)
+            user = crud.get_user_by_telegram_id(db, user_data["id"])
+            if user:
+                # Optimized: Get user's favorites IDs only? 
+                # crud.get_favorites returns Post objects. Let's make a set of IDs.
+                user_favs = crud.get_favorites(db, user.id)
+                fav_ids = {fav.id for fav in user_favs}
+                
+                for p in posts:
+                    if p.id in fav_ids:
+                        setattr(p, "is_favorited", True)
+        except Exception:
+            pass # Ignore auth errors for public feed
+            
+    return posts
 
 @router.get("/{post_id}", response_model=schemas.Post)
 def get_post(
     post_id: int,
+    init_data: Optional[str] = Header(None, alias="X-Telegram-Init-Data"),
     db: Session = Depends(database.get_db)
 ):
     post = crud.get_post(db, post_id)
     if not post:
         raise HTTPException(status_code=404, detail="Post not found")
+        
+    # Check Favorite
+    if init_data:
+        try:
+            user_data = auth.validate_init_data(init_data)
+            user = crud.get_user_by_telegram_id(db, user_data["id"])
+            if user:
+                # Check if this specific post is favorited
+                # We can reuse crud.get_favorites or just query directly
+                # Reusing existing pattern:
+                user_favs = crud.get_favorites(db, user.id)
+                fav_ids = {fav.id for fav in user_favs}
+                if post.id in fav_ids:
+                    setattr(post, "is_favorited", True)
+        except:
+             pass
+             
     return post
 
 @router.post("/", response_model=schemas.Post)

@@ -11,7 +11,7 @@ const ProductCard = ({ post }) => {
         imageUrl = `${BACKEND_URL}${imageUrl}`;
     }
 
-    const [liked, setLiked] = useState(false); // ideally pass from parent
+    const [liked, setLiked] = useState(post.is_favorited || false);
 
     const toggleLike = async (e) => {
         e.preventDefault();

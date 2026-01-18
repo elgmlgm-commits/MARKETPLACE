@@ -86,6 +86,7 @@ class Post(PostBase):
     category: Category
     payment: Optional[Payment] = None
     payment_screenshot: Optional[str] = None
+    is_favorited: Optional[bool] = False
 
     class Config:
         from_attributes = True
