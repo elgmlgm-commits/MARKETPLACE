@@ -17,6 +17,10 @@ def create_user(db: Session, user: schemas.UserCreate):
     db.refresh(db_user)
     return db_user
 
+def get_all_active_users(db: Session):
+    """Get all non-blocked users for broadcasting notifications"""
+    return db.query(models.User).filter(models.User.is_blocked == False).all()
+
 # Category
 def get_categories(db: Session, active_only: bool = True):
     query = db.query(models.Category)
