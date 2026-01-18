@@ -342,11 +342,7 @@ def bot_create_post(
     # We should probably do it separately or enhance this endpoint.
     return db_post
 
-        return crud.update_post(db, post_id, updates)
-    except Exception as e:
-        if isinstance(e, HTTPException):
-            raise e
-        raise HTTPException(status_code=500, detail=str(e))
+
 
 @router.post("/{post_id}/favorite")
 def toggle_favorite(
