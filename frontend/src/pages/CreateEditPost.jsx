@@ -170,7 +170,16 @@ const CreateEditPost = () => {
             navigate(isEdit ? `/product/${id}` : '/');
         } catch (error) {
             console.error("Save failed", error);
-            alert("Failed to save: " + JSON.stringify(error.response?.data || error.message));
+            let msg = "Failed to save.";
+            if (error.response?.data) {
+                msg += " Server: " + JSON.stringify(error.response.data);
+            } else if (error.message) {
+                msg += " Error: " + error.message;
+            }
+            if (error.message === "Network Error") {
+                msg += "\n\nPossibilities:\n1. Server is down/restarting.\n2. Database schema mismatch (Try /migrate_seller_name).\n3. Weak connection.";
+            }
+            alert(msg);
         } finally {
             setSubmitting(false);
         }
