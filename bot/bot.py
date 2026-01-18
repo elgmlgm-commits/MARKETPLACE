@@ -552,18 +552,32 @@ def clear_webhook_sync():
     import json
     import time
 
+    # Wait longer to let any previous instance shut down completely
+    logging.info("Waiting 15 seconds for previous instance to shut down...")
+    time.sleep(15)
+
+    # Delete webhook and drop pending updates
     api_url = f"https://api.telegram.org/bot{BOT_TOKEN}/deleteWebhook?drop_pending_updates=true"
-
-    # Wait a bit to let any previous instance shut down
-    logging.info("Waiting 5 seconds for previous instance to shut down...")
-    time.sleep(5)
-
     try:
         with urllib.request.urlopen(api_url, timeout=10) as response:
             result = json.loads(response.read().decode())
             logging.info(f"Webhook cleared: {result}")
     except Exception as e:
         logging.error(f"Failed to clear webhook: {e}")
+
+    # Also call getUpdates with a short timeout to "claim" the polling
+    # This helps terminate any other polling instances
+    logging.info("Claiming polling with getUpdates...")
+    try:
+        claim_url = f"https://api.telegram.org/bot{BOT_TOKEN}/getUpdates?timeout=1&offset=-1"
+        with urllib.request.urlopen(claim_url, timeout=10) as response:
+            result = json.loads(response.read().decode())
+            logging.info(f"Claimed polling: {result.get('ok')}")
+    except Exception as e:
+        logging.warning(f"Claim polling warning (expected if conflict): {e}")
+
+    # Wait a bit more after claiming
+    time.sleep(2)
 
 def main():
     import sys
