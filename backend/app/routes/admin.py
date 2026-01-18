@@ -71,10 +71,10 @@ async def approve_post(
                 f"📞 Contact: {updated_post.phone}\n"
             )
 
-            # Button to Web App (Direct open without prompt)
+            # Button using bot deep link with startapp parameter (forces fresh Mini App)
             kb = {
                 "inline_keyboard": [[
-                    {"text": "🛍️ Buy Now", "web_app": {"url": f"{web_app_url}/product/{post_id}"}}
+                    {"text": "🛍️ Buy Now", "url": f"https://t.me/EthioMartBot/app?startapp=product_{post_id}"}
                 ]]
             }
 
@@ -127,13 +127,10 @@ async def approve_post(
             f"Tap below to view details!"
         )
 
-        web_app_url = settings.FRONTEND_URL
-        if not web_app_url or "localhost" in web_app_url:
-            web_app_url = "https://marketplace-three-umber.vercel.app"
-
+        # Button using bot deep link with startapp parameter (forces fresh Mini App)
         kb = {
             "inline_keyboard": [[
-                {"text": "👀 View Listing", "web_app": {"url": f"{web_app_url}/product/{post_id}"}}
+                {"text": "👀 View Listing", "url": f"https://t.me/EthioMartBot/app?startapp=product_{post_id}"}
             ]]
         }
 
