@@ -113,6 +113,26 @@ def get_posts(
             
     return posts
 
+@router.get("/favorites", response_model=List[schemas.Post])
+def get_my_favorites(
+    init_data: str = Header(..., alias="X-Telegram-Init-Data"),
+    db: Session = Depends(database.get_db)
+):
+    try:
+        user_data = auth.validate_init_data(init_data)
+        user = crud.get_user_by_telegram_id(db, user_data["id"])
+        if not user:
+            return []
+        
+        posts = crud.get_favorites(db, user.id)
+        # Ensure is_favorited is set to True
+        for p in posts:
+            setattr(p, "is_favorited", True)
+            
+        return posts
+    except Exception as e:
+        raise HTTPException(status_code=401, detail=str(e))
+
 @router.get("/{post_id}", response_model=schemas.Post)
 def get_post(
     post_id: int,
@@ -401,19 +421,7 @@ def toggle_favorite(
     except Exception as e:
         raise HTTPException(status_code=401, detail=str(e))
 
-@router.get("/favorites", response_model=List[schemas.Post])
-def get_my_favorites(
-    init_data: str = Header(..., alias="X-Telegram-Init-Data"),
-    db: Session = Depends(database.get_db)
-):
-    try:
-        user_data = auth.validate_init_data(init_data)
-        user = crud.get_user_by_telegram_id(db, user_data["id"])
-        if not user:
-            return []
-        return crud.get_favorites(db, user.id)
-    except Exception as e:
-        raise HTTPException(status_code=401, detail=str(e))
+
 
 @router.put("/{post_id}", response_model=schemas.Post)
 async def update_post(
