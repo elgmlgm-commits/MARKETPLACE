@@ -18,24 +18,33 @@ function DeepLinkHandler() {
       window.Telegram.WebApp.ready();
       window.Telegram.WebApp.expand();
 
-      // Get the start parameter from Telegram (if any)
+      // Get the start parameter from Telegram
       const startParam = window.Telegram.WebApp.initDataUnsafe?.start_param;
-      if (startParam) {
-        // Handle startapp parameter (e.g., "product_47" -> "/product/47")
-        if (startParam.startsWith('product_')) {
-          const productId = startParam.replace('product_', '');
-          navigate(`/product/${productId}`, { replace: true });
+
+      if (startParam && startParam.startsWith('product_')) {
+        // Format: product_{id} or product_{id}_{timestamp}
+        // Extract just the product ID (first number after product_)
+        const parts = startParam.replace('product_', '').split('_');
+        const productId = parts[0];
+        const targetPath = `/product/${productId}`;
+
+        // Check if we've already handled this exact start_param (includes timestamp)
+        const lastHandled = sessionStorage.getItem('lastStartParam');
+
+        if (lastHandled !== startParam) {
+          // New start_param (different product or different timestamp), navigate
+          sessionStorage.setItem('lastStartParam', startParam);
+          navigate(targetPath, { replace: true });
         }
       }
     }
 
-    // Also check the actual URL path - if we're opened with a direct URL
-    // and the current location doesn't match, force navigation
+    // Also check the actual URL path for direct URL access
     const currentPath = window.location.pathname;
     if (currentPath !== '/' && currentPath !== location.pathname) {
       navigate(currentPath, { replace: true });
     }
-  }, []);
+  }, [location.pathname, navigate]);
 
   return null;
 }

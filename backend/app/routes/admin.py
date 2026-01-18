@@ -127,10 +127,12 @@ async def approve_post(
             f"Tap below to view details!"
         )
 
-        # Button using bot deep link with startapp parameter (forces fresh Mini App)
+        # Button using bot deep link with startapp parameter and timestamp (forces fresh Mini App)
+        import time
+        timestamp = int(time.time())
         kb = {
             "inline_keyboard": [[
-                {"text": "👀 View Listing", "url": f"https://t.me/EthioMartBot/app?startapp=product_{post_id}"}
+                {"text": "👀 View Listing", "url": f"https://t.me/EthioMartBot/app?startapp=product_{post_id}_{timestamp}"}
             ]]
         }
 
