@@ -184,3 +184,27 @@ def delete_post(db: Session, post_id: int):
         db.commit()
         return True
     return False
+
+# Favorites
+def toggle_favorite(db: Session, user_id: int, post_id: int):
+    fav = db.query(models.Favorite).filter(
+        models.Favorite.user_id == user_id,
+        models.Favorite.post_id == post_id
+    ).first()
+    
+    if fav:
+        db.delete(fav)
+        db.commit()
+        return False # Removed
+    else:
+        fav = models.Favorite(user_id=user_id, post_id=post_id)
+        db.add(fav)
+        db.commit()
+        return True # Added
+
+def get_favorites(db: Session, user_id: int):
+    # Join Payload: Return Post objects
+    return db.query(models.Post).join(models.Favorite).filter(models.Favorite.user_id == user_id).all()
+
+def get_favorited_users(db: Session, post_id: int):
+    return db.query(models.User).join(models.Favorite).filter(models.Favorite.post_id == post_id).all()

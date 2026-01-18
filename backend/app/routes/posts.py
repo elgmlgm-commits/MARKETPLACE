@@ -342,8 +342,47 @@ def bot_create_post(
     # We should probably do it separately or enhance this endpoint.
     return db_post
 
+        return crud.update_post(db, post_id, updates)
+    except Exception as e:
+        if isinstance(e, HTTPException):
+            raise e
+        raise HTTPException(status_code=500, detail=str(e))
+
+@router.post("/{post_id}/favorite")
+def toggle_favorite(
+    post_id: int,
+    init_data: str = Header(..., alias="X-Telegram-Init-Data"),
+    db: Session = Depends(database.get_db)
+):
+    try:
+        user_data = auth.validate_init_data(init_data)
+        user = crud.get_user_by_telegram_id(db, user_data["id"])
+        if not user:
+             # Auto-register if needed, or fail
+             user_in = schemas.UserCreate(telegram_id=user_data["id"], username=user_data.get("username"), role="user")
+             user = crud.create_user(db, user_in)
+        
+        added = crud.toggle_favorite(db, user.id, post_id)
+        return {"favorited": added}
+    except Exception as e:
+        raise HTTPException(status_code=401, detail=str(e))
+
+@router.get("/favorites", response_model=List[schemas.Post])
+def get_my_favorites(
+    init_data: str = Header(..., alias="X-Telegram-Init-Data"),
+    db: Session = Depends(database.get_db)
+):
+    try:
+        user_data = auth.validate_init_data(init_data)
+        user = crud.get_user_by_telegram_id(db, user_data["id"])
+        if not user:
+            return []
+        return crud.get_favorites(db, user.id)
+    except Exception as e:
+        raise HTTPException(status_code=401, detail=str(e))
+
 @router.put("/{post_id}", response_model=schemas.Post)
-def update_post(
+async def update_post(
     post_id: int,
     updates: schemas.PostUpdate,
     init_data: Optional[str] = Header(None, alias="X-Telegram-Init-Data"),
@@ -364,8 +403,40 @@ def update_post(
             
         if post.seller_id != user.id and user.role != "admin":
              raise HTTPException(status_code=403, detail="Not authorized")
-             
-        return crud.update_post(db, post_id, updates)
+
+        old_price = post.price
+        updated_post = crud.update_post(db, post_id, updates)
+        
+        # PRICE ALERT NOTIFICATION
+        if updates.price is not None and updates.price < old_price:
+             try:
+                 import httpx
+                 from ..config import settings
+                 
+                 favorited_users = crud.get_favorited_users(db, post_id)
+                 if favorited_users:
+                     api_base = f"https://api.telegram.org/bot{settings.BOT_TOKEN}"
+                     msg = (
+                         f"📉 <b>Price Drop Alert!</b>\n\n"
+                         f"The item <b>{updated_post.title}</b> is now cheaper!\n"
+                         f"Original: {old_price} ETB\n"
+                         f"Now: <b>{updated_post.price} ETB</b>\n\n"
+                         f"Check it out in the app!"
+                     )
+                     
+                     async with httpx.AsyncClient() as client:
+                         for fu in favorited_users:
+                             try:
+                                 await client.post(
+                                     f"{api_base}/sendMessage", 
+                                     json={"chat_id": fu.telegram_id, "text": msg, "parse_mode": "HTML"}
+                                 )
+                             except:
+                                 pass
+             except Exception as notify_err:
+                 print(f"Price alert failed: {notify_err}")
+
+        return updated_post
     except Exception as e:
         if isinstance(e, HTTPException):
             raise e

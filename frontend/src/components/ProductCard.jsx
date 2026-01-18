@@ -1,7 +1,6 @@
-import React from 'react';
-import { Link } from 'react-router-dom';
-
-import { API_URL } from '../lib/api';
+import { Heart } from 'lucide-react';
+import { useState } from 'react';
+import api from '../lib/api';
 
 const ProductCard = ({ post }) => {
     const BACKEND_URL = "https://marketplace-90bl.onrender.com";
@@ -11,8 +10,22 @@ const ProductCard = ({ post }) => {
         imageUrl = `${BACKEND_URL}${imageUrl}`;
     }
 
+    const [liked, setLiked] = useState(false); // ideally pass from parent
+
+    const toggleLike = async (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        setLiked(!liked);
+        try {
+            await api.post(`/posts/${post.id}/favorite`);
+        } catch (err) {
+            console.error("Fav error", err);
+            setLiked(!liked); // revert
+        }
+    };
+
     return (
-        <Link to={`/product/${post.id}`} className="card block hover:no-underline p-0 overflow-hidden group">
+        <Link to={`/product/${post.id}`} className="card block hover:no-underline p-0 overflow-hidden group relative">
             <div className="aspect-square bg-gray-200 dark:bg-zinc-800 relative">
                 {imageUrl ? (
                     <img src={imageUrl} alt={post.title} className="w-full h-full object-cover group-hover:scale-105 transition-transform" />
@@ -23,6 +36,12 @@ const ProductCard = ({ post }) => {
                     {post.category?.name}
                 </div>
             </div>
+            <button
+                onClick={toggleLike}
+                className={`absolute top-2 left-2 p-2 rounded-full backdrop-blur-md transition-colors ${liked ? 'bg-red-500 text-white' : 'bg-white/50 text-gray-700 hover:bg-white'}`}
+            >
+                <Heart size={16} fill={liked ? "currentColor" : "none"} />
+            </button>
             <div className="p-3">
                 <h3 className="font-semibold truncate">{post.title}</h3>
                 <p className="text-blue-600 dark:text-blue-400 font-bold mt-1">{post.price} ETB</p>

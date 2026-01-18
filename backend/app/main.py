@@ -95,6 +95,17 @@ def migrate_seller_name():
         except Exception as e:
             return {"message": f"Migration failed (maybe column exists): {e}"}
 
+@app.get("/migrate_favorites")
+def migrate_favorites():
+    from .database import engine, Base
+    from . import models
+    try:
+        # This will create the table if it doesn't exist
+        models.Favorite.__table__.create(bind=engine)
+        return {"message": "Migration successful: Created favorites table"}
+    except Exception as e:
+        return {"message": f"Migration failed: {e}"}
+
 @app.get("/debug_schema")
 def debug_schema():
     from sqlalchemy import inspect

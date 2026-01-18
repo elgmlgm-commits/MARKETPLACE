@@ -54,3 +54,13 @@ class Payment(Base):
     verified_at = Column(DateTime(timezone=True), nullable=True)
 
     post = relationship("Post", back_populates="payment")
+
+class Favorite(Base):
+    __tablename__ = "favorites"
+    
+    user_id = Column(Integer, ForeignKey("users.id"), primary_key=True)
+    post_id = Column(Integer, ForeignKey("posts.id"), primary_key=True)
+    created_at = Column(DateTime(timezone=True), server_default=func.now())
+
+    user = relationship("User", backref="favorites")
+    post = relationship("Post", backref="favorited_by")
