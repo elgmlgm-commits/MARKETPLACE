@@ -272,13 +272,13 @@ async def create_post(
                                      await client.post(f"{api_base}/sendPhoto", data=proof_payload, files=pf_files)
                                  else:
                                      # FALLBACK: Try Public URL for Payment
-                                      backend_url = settings.BACKEND_URL
+                                     backend_url = settings.BACKEND_URL
                                      if "localhost" not in backend_url and backend_url:
-                                          relative_path = payment_proof.lstrip("/")
-                                          public_img_url = f"{backend_url}/{relative_path.replace(os.path.sep, '/')}"
-                                          print(f"DEBUG: Payment Fallback URL: {public_img_url}")
-                                          proof_payload["photo"] = public_img_url
-                                          await client.post(f"{api_base}/sendPhoto", json=proof_payload)
+                                         relative_path = payment_proof.lstrip("/")
+                                         public_img_url = f"{backend_url}/{relative_path.replace(os.path.sep, '/')}"
+                                         print(f"DEBUG: Payment Fallback URL: {public_img_url}")
+                                         proof_payload["photo"] = public_img_url
+                                         await client.post(f"{api_base}/sendPhoto", json=proof_payload)
                                      else:
                                          await client.post(f"{api_base}/sendMessage", json={"chat_id": admin_id, "text": "💰 Payment Proof missing on server"})
                             else:
