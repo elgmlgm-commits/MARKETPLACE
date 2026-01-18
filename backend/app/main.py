@@ -97,28 +97,21 @@ def migrate_seller_name():
 
 @app.get("/debug_schema")
 def debug_schema():
-    from sqlalchemy import text
+    from sqlalchemy import inspect
     from .database import engine
-    with engine.connect() as conn:
-        try:
-            # PRAGMA works for SQLite, use different query for Postgres if needed (information_schema)
-            # Assuming SQLite for now based on file structure, but user might be on Postgres?
-            # Let's try a generic approach or both.
-            result = conn.execute(text("PRAGMA table_info(posts)"))
-            columns = [row[1] for row in result]
-            
-            # If empty (Postgres?), try information_schema
-            if not columns:
-                result = conn.execute(text("SELECT column_name FROM information_schema.columns WHERE table_name = 'posts'"))
-                columns = [row[0] for row in result]
-                
-            return {
-                "table": "posts",
-                "columns": columns,
-                "has_seller_name": "seller_name" in columns
-            }
-        except Exception as e:
-            return {"error": str(e)}
+    
+    try:
+        inspector = inspect(engine)
+        columns = [c['name'] for c in inspector.get_columns('posts')]
+        
+        return {
+            "table": "posts",
+            "columns": columns,
+            "has_seller_name": "seller_name" in columns,
+            "dialect": engine.dialect.name
+        }
+    except Exception as e:
+        return {"error": str(e)}
 
 import httpx
 from fastapi.responses import StreamingResponse
