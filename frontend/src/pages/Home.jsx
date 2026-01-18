@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import api from '../lib/api';
 import ProductCard from '../components/ProductCard';
 
-import { Search, SlidersHorizontal, X, Plus } from 'lucide-react';
+import { Search, SlidersHorizontal, X } from 'lucide-react';
 
 const Home = () => {
     const navigate = useNavigate();
@@ -151,14 +151,7 @@ const Home = () => {
                 )
             }
 
-            {/* Floating Action Button for Create */}
-            <button
-                onClick={() => navigate('/create')}
-                className="fixed bottom-20 right-4 bg-blue-600 text-white px-5 py-3 rounded-full shadow-lg hover:bg-blue-700 transition-all z-40 flex items-center gap-2 font-semibold"
-            >
-                <Plus size={20} />
-                <span>Add Listing</span>
-            </button>
+
         </div >
     );
 };
