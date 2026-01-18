@@ -3,9 +3,9 @@ import { BrowserRouter, Routes, Route } from 'react-router-dom';
 import Home from './pages/Home';
 import ProductDetail from './pages/ProductDetail';
 import Admin from './pages/Admin';
-
 import CreateEditPost from './pages/CreateEditPost';
 import MyListings from './pages/MyListings';
+import BottomNav from './components/BottomNav';
 
 function App() {
   useEffect(() => {
@@ -27,6 +27,7 @@ function App() {
           <Route path="/mine" element={<MyListings />} />
           <Route path="/admin" element={<Admin />} />
         </Routes>
+        <BottomNav />
       </div>
     </BrowserRouter>
   );
