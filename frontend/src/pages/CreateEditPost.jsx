@@ -193,11 +193,7 @@ const CreateEditPost = () => {
                 <p className="text-gray-600 mb-6">
                     This app can only be used inside Telegram.
                 </p>
-                <div className="bg-gray-100 p-4 rounded-lg text-left text-xs font-mono mb-4 w-full">
-                    <p>Debug Info:</p>
-                    <p>Platform: {window.Telegram?.WebApp?.platform || "External Browser"}</p>
-                    <p>InitData: Missing ❌</p>
-                </div>
+
                 <p className="text-sm text-gray-500">
                     Please close this window and open the <b>"Ethio Mart"</b> bot in Telegram.
                 </p>
