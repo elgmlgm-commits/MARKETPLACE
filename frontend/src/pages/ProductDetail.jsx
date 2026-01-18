@@ -90,7 +90,7 @@ const ProductDetail = () => {
     }
 
     return (
-        <div className="pb-20">
+        <div className="pb-32">
             <div className="relative">
                 <Link to="/" className="absolute top-4 left-4 z-10 bg-white/50 p-2 rounded-full backdrop-blur-md hover:bg-white transition-colors">
                     <ArrowLeft size={20} />
@@ -210,7 +210,7 @@ const ProductDetail = () => {
             </div>
 
             {!isEditing && (
-                <div className="fixed bottom-0 left-0 right-0 p-4 bg-white dark:bg-zinc-900 border-t border-gray-200 dark:border-zinc-800 flex gap-3">
+                <div className="fixed bottom-16 left-0 right-0 p-4 bg-white dark:bg-zinc-900 border-t border-gray-200 dark:border-zinc-800 flex gap-3">
                     {post.contact_info && (
                         <a href={`https://t.me/${post.contact_info.replace('@', '').replace('https://t.me/', '')}`}
                             target="_blank"
