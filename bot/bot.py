@@ -559,12 +559,12 @@ def main():
     )
 
     application.add_handler(CommandHandler("start", start))
-    
+
     application.add_handler(conv_handler)
     application.add_handler(CallbackQueryHandler(admin_action, pattern="^(approve|reject)_"))
 
     print("Bot is polling...")
-    application.run_polling()
+    application.run_polling(drop_pending_updates=True, allowed_updates=Update.ALL_TYPES)
 
 if __name__ == "__main__":
     main()
