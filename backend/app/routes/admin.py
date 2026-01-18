@@ -60,7 +60,7 @@ async def approve_post(
             web_app_url = settings.FRONTEND_URL
             # Fallback if not set
             if not web_app_url or "localhost" in web_app_url:
-                 web_app_url = "https://t.me/EthioMartBot/app" # Generic fallback or need real one
+                 web_app_url = "https://marketplace-three-umber.vercel.app"
 
             caption = (
                 f"✨ <b>New Arrival!</b>\n\n"
@@ -71,14 +71,10 @@ async def approve_post(
                 f"📞 Contact: {updated_post.phone}\n"
             )
 
-            # Button to Web App (Direct Link)
-            # Using Direct Mini App Link format if possible, otherwise web link
-            # Format: https://t.me/botusername/appname?startapp=command
-            # We don't know bot username easily here without config.
-            # We'll use the HTTPS URL.
+            # Button to Web App (Direct open without prompt)
             kb = {
                 "inline_keyboard": [[
-                    {"text": "🛍️ Buy Now", "url": f"{web_app_url}/product/{post_id}"}
+                    {"text": "🛍️ Buy Now", "web_app": {"url": f"{web_app_url}/product/{post_id}"}}
                 ]]
             }
 
@@ -133,11 +129,11 @@ async def approve_post(
 
         web_app_url = settings.FRONTEND_URL
         if not web_app_url or "localhost" in web_app_url:
-            web_app_url = "https://t.me/EthioMartBot/app"
+            web_app_url = "https://marketplace-three-umber.vercel.app"
 
         kb = {
             "inline_keyboard": [[
-                {"text": "👀 View Listing", "url": f"{web_app_url}/product/{post_id}"}
+                {"text": "👀 View Listing", "web_app": {"url": f"{web_app_url}/product/{post_id}"}}
             ]]
         }
 
