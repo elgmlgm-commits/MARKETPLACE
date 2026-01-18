@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { useParams, Link, useNavigate } from 'react-router-dom';
 import api, { API_URL } from '../lib/api';
-import { ArrowLeft, User, Edit } from 'lucide-react';
+import { ArrowLeft, User, Edit, Heart } from 'lucide-react';
 import ProductCard from '../components/ProductCard';
 
 const ProductDetail = () => {
@@ -11,6 +11,7 @@ const ProductDetail = () => {
     const [loading, setLoading] = useState(true);
     const [isOwner, setIsOwner] = useState(false);
     const [activeIdx, setActiveIdx] = useState(0);
+    const [isLiked, setIsLiked] = useState(false);
 
     // Edit State
     const [isEditing, setIsEditing] = useState(false);
@@ -155,85 +156,101 @@ const ProductDetail = () => {
                     </div>
                 ) : (
                     <>
-                        <div className="flex justify-between items-start">
-                            <h1 className="text-2xl font-bold">{post.title}</h1>
-                            <span className="text-xl font-bold text-blue-600">{post.price} ETB</span>
-                        </div>
-
-                        <div className="mt-4 flex items-center gap-3 p-3 bg-gray-100 dark:bg-zinc-800 rounded-lg">
-                            <div className="w-10 h-10 bg-gray-300 rounded-full flex items-center justify-center">
-                                <User size={20} />
-                            </div>
-                            <div>
-                                <p className="text-sm font-semibold">Seller Info</p>
-                                <p className="text-sm text-gray-500 flex flex-col">
-                                    {/* Name or Username */}
-                                    <span className="font-bold text-gray-700 dark:text-gray-300">
-                                        {post.seller_name ? post.seller_name : (post.contact_info ? `@${post.contact_info.replace('@', '')}` : 'No Name')}
-                                    </span>
-
-                                    {/* Username (if name exists) & Phone */}
-                                    <span className="text-xs flex items-center gap-2 mt-1">
-                                        {post.seller_name && post.contact_info && (
-                                            <span>@{post.contact_info.replace('@', '')}</span>
-                                        )}
-                                        {post.seller_name && post.contact_info && post.phone && (
-                                            <span>•</span>
-                                        )}
-                                        {post.phone && (
-                                            <span>{post.phone}</span>
-                                        )}
-                                    </span>
-                                </p>
-                            </div>
-                        </div>
-
-                        <div className="mt-6">
-                            <h3 className="font-semibold mb-2">Description</h3>
-                            <p className="text-gray-600 dark:text-gray-300 leading-relaxed whitespace-pre-wrap">
-                                {post.description}
-                            </p>
-                        </div>
-                    </>
-                )}
-
-                {/* More From Seller */}
-                {morePosts.length > 0 && (
-                    <div className="mt-8 mb-20 animate-in fade-in slide-in-from-bottom-4">
-                        <div className="flex justify-between items-center mb-3">
-                            <h3 className="font-bold text-lg text-gray-800 dark:text-gray-100">More from this Seller</h3>
-                        </div>
-                        <div className="flex gap-4 overflow-x-auto pb-4 -mx-4 px-4 scrollbar-hide">
-                            {morePosts.map(p => (
-                                <div key={p.id} className="w-40 flex-shrink-0">
-                                    <ProductCard post={p} />
-                                </div>
-                            ))}
+                        <h1 className="text-2xl font-bold">{post.title}</h1>
+                        <div className="flex items-center gap-3">
+                            <span className="text-xl font-bold text-blue-600 dark:text-blue-400">{post.price} ETB</span>
+                            <button
+                                onClick={async () => {
+                                    try {
+                                        await api.post(`/posts/${id}/favorite`);
+                                        setIsLiked(!isLiked);
+                                    } catch (e) {
+                                        console.error("Fav failed", e);
+                                    }
+                                }}
+                                className={`p-2 rounded-full transition-colors ${isLiked ? 'bg-red-500 text-white' : 'bg-gray-100 dark:bg-zinc-800 text-gray-500 hover:bg-gray-200'}`}
+                            >
+                                <Heart size={24} fill={isLiked ? "currentColor" : "none"} />
+                            </button>
                         </div>
                     </div>
-                )}
-            </div>
 
-            {!isEditing && (
-                <div className="fixed bottom-16 left-0 right-0 p-4 bg-white dark:bg-zinc-900 border-t border-gray-200 dark:border-zinc-800 flex gap-3">
-                    {post.contact_info && (
-                        <a href={`https://t.me/${post.contact_info.replace('@', '').replace('https://t.me/', '')}`}
-                            target="_blank"
-                            className="flex-1 block text-center btn btn-primary py-3 text-lg bg-blue-500 hover:bg-blue-600"
-                        >
-                            Chat
-                        </a>
-                    )}
-                    {post.phone && (
-                        <a href={`tel:${post.phone}`}
-                            className="flex-1 block text-center btn btn-primary py-3 text-lg bg-green-500 hover:bg-green-600"
-                        >
-                            Call
-                        </a>
-                    )}
+                <div className="mt-4 flex items-center gap-3 p-3 bg-gray-100 dark:bg-zinc-800 rounded-lg">
+                    <div className="w-10 h-10 bg-gray-300 rounded-full flex items-center justify-center">
+                        <User size={20} />
+                    </div>
+                    <div>
+                        <p className="text-sm font-semibold">Seller Info</p>
+                        <p className="text-sm text-gray-500 flex flex-col">
+                            {/* Name or Username */}
+                            <span className="font-bold text-gray-700 dark:text-gray-300">
+                                {post.seller_name ? post.seller_name : (post.contact_info ? `@${post.contact_info.replace('@', '')}` : 'No Name')}
+                            </span>
+
+                            {/* Username (if name exists) & Phone */}
+                            <span className="text-xs flex items-center gap-2 mt-1">
+                                {post.seller_name && post.contact_info && (
+                                    <span>@{post.contact_info.replace('@', '')}</span>
+                                )}
+                                {post.seller_name && post.contact_info && post.phone && (
+                                    <span>•</span>
+                                )}
+                                {post.phone && (
+                                    <span>{post.phone}</span>
+                                )}
+                            </span>
+                        </p>
+                    </div>
+                </div>
+
+                <div className="mt-6">
+                    <h3 className="font-semibold mb-2">Description</h3>
+                    <p className="text-gray-600 dark:text-gray-300 leading-relaxed whitespace-pre-wrap">
+                        {post.description}
+                    </p>
+                </div>
+            </>
+                )}
+
+            {/* More From Seller */}
+            {morePosts.length > 0 && (
+                <div className="mt-8 mb-20 animate-in fade-in slide-in-from-bottom-4">
+                    <div className="flex justify-between items-center mb-3">
+                        <h3 className="font-bold text-lg text-gray-800 dark:text-gray-100">More from this Seller</h3>
+                    </div>
+                    <div className="flex gap-4 overflow-x-auto pb-4 -mx-4 px-4 scrollbar-hide">
+                        {morePosts.map(p => (
+                            <div key={p.id} className="w-40 flex-shrink-0">
+                                <ProductCard post={p} />
+                            </div>
+                        ))}
+                    </div>
                 </div>
             )}
         </div>
+
+            {
+        !isEditing && (
+            <div className="fixed bottom-16 left-0 right-0 p-4 bg-white dark:bg-zinc-900 border-t border-gray-200 dark:border-zinc-800 flex gap-3">
+                {post.contact_info && (
+                    <a href={`https://t.me/${post.contact_info.replace('@', '').replace('https://t.me/', '')}`}
+                        target="_blank"
+                        className="flex-1 block text-center btn btn-primary py-3 text-lg bg-blue-500 hover:bg-blue-600"
+                    >
+                        Chat
+                    </a>
+                )}
+                {post.phone && (
+                    <a href={`tel:${post.phone}`}
+                        className="flex-1 block text-center btn btn-primary py-3 text-lg bg-green-500 hover:bg-green-600"
+                    >
+                        Call
+                    </a>
+                )}
+            </div>
+        )
+    }
+        </div >
     );
 };
 
