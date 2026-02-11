@@ -211,7 +211,15 @@ def get_analytics(
     user_data: dict = Depends(verify_admin),
     db: Session = Depends(database.get_db)
 ):
-    return crud.get_analytics_summary(db)
+    try:
+        return crud.get_analytics_summary(db)
+    except Exception:
+        db.rollback()
+        return {
+            "total_users": 0, "total_posts": 0, "total_views": 0,
+            "pending_posts": 0, "approved_posts": 0, "blocked_users": 0,
+            "active_sellers": 0, "recent_users": [], "top_viewed_posts": []
+        }
 
 # User Management
 @router.get("/users")

@@ -166,6 +166,7 @@ def get_post(
             crud.record_post_view(db, post_id, user_id)
         setattr(post, "view_count", crud.get_post_view_count(db, post_id))
     except Exception:
+        db.rollback()
         setattr(post, "view_count", 0)
 
     return post
