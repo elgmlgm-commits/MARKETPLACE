@@ -64,3 +64,19 @@ class Favorite(Base):
 
     user = relationship("User", backref="favorites")
     post = relationship("Post", backref="favorited_by")
+
+class PostView(Base):
+    __tablename__ = "post_views"
+
+    id = Column(Integer, primary_key=True, index=True)
+    post_id = Column(Integer, ForeignKey("posts.id", ondelete="CASCADE"))
+    user_id = Column(Integer, ForeignKey("users.id"), nullable=True)
+    created_at = Column(DateTime(timezone=True), server_default=func.now())
+
+class Setting(Base):
+    __tablename__ = "settings"
+
+    id = Column(Integer, primary_key=True, index=True)
+    key = Column(String, unique=True, index=True)
+    value = Column(String)
+    updated_at = Column(DateTime(timezone=True), onupdate=func.now())

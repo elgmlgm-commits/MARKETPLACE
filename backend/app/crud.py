@@ -208,3 +208,107 @@ def get_favorites(db: Session, user_id: int):
 
 def get_favorited_users(db: Session, post_id: int):
     return db.query(models.User).join(models.Favorite).filter(models.Favorite.post_id == post_id).all()
+
+# Analytics
+def record_post_view(db: Session, post_id: int, user_id: int = None):
+    view = models.PostView(post_id=post_id, user_id=user_id)
+    db.add(view)
+    db.commit()
+
+def get_post_view_count(db: Session, post_id: int) -> int:
+    return db.query(models.PostView).filter(models.PostView.post_id == post_id).count()
+
+def get_analytics_summary(db: Session) -> dict:
+    from sqlalchemy import func as sqlfunc
+    total_users = db.query(models.User).count()
+    total_posts = db.query(models.Post).count()
+    total_views = db.query(models.PostView).count()
+    pending_posts = db.query(models.Post).filter(models.Post.status == "PENDING").count()
+    approved_posts = db.query(models.Post).filter(models.Post.status == "APPROVED").count()
+    blocked_users = db.query(models.User).filter(models.User.is_blocked == True).count()
+    active_sellers = db.query(sqlfunc.count(sqlfunc.distinct(models.Post.seller_id))).scalar() or 0
+
+    # Recent users (last 10)
+    recent_users = db.query(models.User).order_by(models.User.created_at.desc()).limit(10).all()
+
+    # Top viewed posts
+    top_viewed = (
+        db.query(
+            models.Post.id,
+            models.Post.title,
+            models.Post.price,
+            sqlfunc.count(models.PostView.id).label("views")
+        )
+        .join(models.PostView, models.PostView.post_id == models.Post.id)
+        .group_by(models.Post.id)
+        .order_by(sqlfunc.count(models.PostView.id).desc())
+        .limit(10)
+        .all()
+    )
+
+    return {
+        "total_users": total_users,
+        "total_posts": total_posts,
+        "total_views": total_views,
+        "pending_posts": pending_posts,
+        "approved_posts": approved_posts,
+        "blocked_users": blocked_users,
+        "active_sellers": active_sellers,
+        "recent_users": recent_users,
+        "top_viewed_posts": [
+            {"id": r.id, "title": r.title, "price": r.price, "views": r.views}
+            for r in top_viewed
+        ]
+    }
+
+# User Management
+def get_all_users(db: Session, search: str = None, skip: int = 0, limit: int = 50):
+    from sqlalchemy import func as sqlfunc
+    query = db.query(
+        models.User,
+        sqlfunc.count(models.Post.id).label("post_count")
+    ).outerjoin(models.Post, models.Post.seller_id == models.User.id).group_by(models.User.id)
+
+    if search:
+        query = query.filter(models.User.username.ilike(f"%{search}%"))
+
+    results = query.order_by(models.User.created_at.desc()).offset(skip).limit(limit).all()
+    users = []
+    for user, post_count in results:
+        user.post_count = post_count
+        users.append(user)
+    return users
+
+def update_user_role(db: Session, user_id: int, role: str):
+    user = db.query(models.User).filter(models.User.id == user_id).first()
+    if user:
+        user.role = role
+        db.commit()
+        db.refresh(user)
+    return user
+
+def toggle_user_block(db: Session, user_id: int):
+    user = db.query(models.User).filter(models.User.id == user_id).first()
+    if user:
+        user.is_blocked = not user.is_blocked
+        db.commit()
+        db.refresh(user)
+    return user
+
+# Settings
+def get_setting(db: Session, key: str, default: str = None) -> str:
+    setting = db.query(models.Setting).filter(models.Setting.key == key).first()
+    return setting.value if setting else default
+
+def get_all_settings(db: Session):
+    return db.query(models.Setting).all()
+
+def update_setting(db: Session, key: str, value: str):
+    setting = db.query(models.Setting).filter(models.Setting.key == key).first()
+    if setting:
+        setting.value = value
+    else:
+        setting = models.Setting(key=key, value=value)
+        db.add(setting)
+    db.commit()
+    return setting

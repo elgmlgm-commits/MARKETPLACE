@@ -88,7 +88,11 @@ const ProductDetail = () => {
     const activeImage = images[activeIdx];
     let displayUrl = activeImage;
     if (displayUrl && !displayUrl.startsWith('http')) {
-        displayUrl = `${BACKEND_URL}${displayUrl}`;
+        if (displayUrl.startsWith('/')) {
+            displayUrl = `${BACKEND_URL}${displayUrl}`;
+        } else {
+            displayUrl = `${BACKEND_URL}/proxy/image/${displayUrl}`;
+        }
     }
 
     return (
@@ -128,7 +132,7 @@ const ProductDetail = () => {
                 {images.length > 1 && (
                     <div className="flex gap-2 overflow-x-auto p-4 scrollbar-hide bg-white dark:bg-zinc-900 border-b dark:border-zinc-800">
                         {images.map((img, idx) => {
-                            let thumbUrl = img.startsWith('http') ? img : `${BACKEND_URL}${img}`;
+                            let thumbUrl = img.startsWith('http') ? img : (img.startsWith('/') ? `${BACKEND_URL}${img}` : `${BACKEND_URL}/proxy/image/${img}`);
                             return (
                                 <button
                                     key={idx}

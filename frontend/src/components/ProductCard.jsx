@@ -8,7 +8,12 @@ const ProductCard = ({ post }) => {
     let imageUrl = post.images && post.images.length > 0 ? post.images[0] : null;
 
     if (imageUrl && !imageUrl.startsWith('http')) {
-        imageUrl = `${BACKEND_URL}${imageUrl}`;
+        if (imageUrl.startsWith('/')) {
+            imageUrl = `${BACKEND_URL}${imageUrl}`;
+        } else {
+            // Telegram file_id — route through proxy
+            imageUrl = `${BACKEND_URL}/proxy/image/${imageUrl}`;
+        }
     }
 
     const [liked, setLiked] = useState(post.is_favorited || false);

@@ -106,6 +106,36 @@ def migrate_favorites():
     except Exception as e:
         return {"message": f"Migration failed: {e}"}
 
+@app.get("/migrate_analytics")
+def migrate_analytics():
+    from .database import engine
+    from . import models
+    try:
+        models.PostView.__table__.create(bind=engine, checkfirst=True)
+        models.Setting.__table__.create(bind=engine, checkfirst=True)
+        return {"message": "Migration successful: Created post_views and settings tables"}
+    except Exception as e:
+        return {"message": f"Migration failed: {e}"}
+
+@app.get("/seed_settings")
+def seed_settings():
+    from .database import SessionLocal
+    from . import models
+    db = SessionLocal()
+    defaults = {
+        "analytics_enabled": "true",
+        "notifications_enabled": "true",
+    }
+    added = []
+    for key, value in defaults.items():
+        exists = db.query(models.Setting).filter(models.Setting.key == key).first()
+        if not exists:
+            db.add(models.Setting(key=key, value=value))
+            added.append(key)
+    db.commit()
+    db.close()
+    return {"message": "Settings seeded", "added": added}
+
 @app.get("/debug_schema")
 def debug_schema():
     from sqlalchemy import inspect

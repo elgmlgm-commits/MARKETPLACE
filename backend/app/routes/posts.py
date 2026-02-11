@@ -142,23 +142,34 @@ def get_post(
     post = crud.get_post(db, post_id)
     if not post:
         raise HTTPException(status_code=404, detail="Post not found")
-        
+
+    # Track view if analytics enabled
+    analytics_enabled = crud.get_setting(db, "analytics_enabled", "true")
+    user_id = None
+
     # Check Favorite
     if init_data:
         try:
             user_data = auth.validate_init_data(init_data)
             user = crud.get_user_by_telegram_id(db, user_data["id"])
             if user:
-                # Check if this specific post is favorited
-                # We can reuse crud.get_favorites or just query directly
-                # Reusing existing pattern:
+                user_id = user.id
                 user_favs = crud.get_favorites(db, user.id)
                 fav_ids = {fav.id for fav in user_favs}
                 if post.id in fav_ids:
                     setattr(post, "is_favorited", True)
         except:
              pass
-             
+
+    if analytics_enabled == "true":
+        try:
+            crud.record_post_view(db, post_id, user_id)
+        except:
+            pass
+
+    # Attach view count
+    setattr(post, "view_count", crud.get_post_view_count(db, post_id))
+
     return post
 
 @router.post("/", response_model=schemas.Post)
@@ -201,8 +212,10 @@ async def create_post(
                 user = crud.create_user(db, user_in)
                 print(f"DEBUG: Auto-registered user {user.telegram_id} during post creation")
             seller_id = user.id
+        except HTTPException:
+            raise
         except Exception as e:
-            raise HTTPException(status_code=401, detail=f"Invalid Init Data: {str(e)}")
+            raise HTTPException(status_code=401, detail=f"Authentication failed: {str(e)}")
     else:
         # ALLOW DEBUGGING: If no init_data, checking if we can find a default user or just create one?
         # Better: just set seller_id to 1 (if it exists) or fail with less severity for testing?

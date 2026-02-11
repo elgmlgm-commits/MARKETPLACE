@@ -204,3 +204,77 @@ def create_category(
     db: Session = Depends(database.get_db)
 ):
     return crud.create_category(db, category)
+
+# Analytics
+@router.get("/analytics")
+def get_analytics(
+    user_data: dict = Depends(verify_admin),
+    db: Session = Depends(database.get_db)
+):
+    return crud.get_analytics_summary(db)
+
+# User Management
+@router.get("/users")
+def get_users(
+    search: Optional[str] = None,
+    skip: int = 0,
+    limit: int = 50,
+    user_data: dict = Depends(verify_admin),
+    db: Session = Depends(database.get_db)
+):
+    users = crud.get_all_users(db, search=search, skip=skip, limit=limit)
+    return [
+        {
+            "id": u.id,
+            "telegram_id": u.telegram_id,
+            "username": u.username,
+            "role": u.role,
+            "is_blocked": u.is_blocked,
+            "created_at": u.created_at.isoformat() if u.created_at else None,
+            "post_count": getattr(u, "post_count", 0)
+        }
+        for u in users
+    ]
+
+@router.post("/users/{user_id}/block")
+def toggle_block_user(
+    user_id: int,
+    user_data: dict = Depends(verify_admin),
+    db: Session = Depends(database.get_db)
+):
+    user = crud.toggle_user_block(db, user_id)
+    if not user:
+        raise HTTPException(status_code=404, detail="User not found")
+    return {"id": user.id, "is_blocked": user.is_blocked}
+
+@router.post("/users/{user_id}/role")
+def change_user_role(
+    user_id: int,
+    role: str,
+    user_data: dict = Depends(verify_admin),
+    db: Session = Depends(database.get_db)
+):
+    if role not in ("user", "seller", "admin"):
+        raise HTTPException(status_code=400, detail="Invalid role. Use: user, seller, admin")
+    user = crud.update_user_role(db, user_id, role)
+    if not user:
+        raise HTTPException(status_code=404, detail="User not found")
+    return {"id": user.id, "role": user.role}
+
+# Settings
+@router.get("/settings")
+def get_settings(
+    user_data: dict = Depends(verify_admin),
+    db: Session = Depends(database.get_db)
+):
+    settings = crud.get_all_settings(db)
+    return {s.key: s.value for s in settings}
+
+@router.put("/settings")
+def update_settings(
+    setting: schemas.SettingUpdate,
+    user_data: dict = Depends(verify_admin),
+    db: Session = Depends(database.get_db)
+):
+    updated = crud.update_setting(db, setting.key, setting.value)
+    return {"key": updated.key, "value": updated.value}

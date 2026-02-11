@@ -87,6 +87,33 @@ class Post(PostBase):
     payment: Optional[Payment] = None
     payment_screenshot: Optional[str] = None
     is_favorited: Optional[bool] = False
+    view_count: Optional[int] = 0
 
     class Config:
         from_attributes = True
+
+# Admin Schemas
+class UserAdmin(User):
+    post_count: Optional[int] = 0
+
+class SettingUpdate(BaseModel):
+    key: str
+    value: str
+
+class SettingResponse(BaseModel):
+    key: str
+    value: str
+
+    class Config:
+        from_attributes = True
+
+class AnalyticsSummary(BaseModel):
+    total_users: int = 0
+    total_posts: int = 0
+    total_views: int = 0
+    pending_posts: int = 0
+    approved_posts: int = 0
+    blocked_users: int = 0
+    active_sellers: int = 0
+    recent_users: List[User] = []
+    top_viewed_posts: List[Any] = []
