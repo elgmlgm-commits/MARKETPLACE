@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useState, useRef, useCallback } from 'react';
 import { useParams, Link, useNavigate } from 'react-router-dom';
 import api, { API_URL } from '../lib/api';
 import { ArrowLeft, User, Edit, Heart } from 'lucide-react';
@@ -85,15 +85,40 @@ const ProductDetail = () => {
     const BACKEND_URL = "https://marketplace-90bl.onrender.com";
 
     const images = post.images && post.images.length > 0 ? post.images : [];
-    const activeImage = images[activeIdx];
-    let displayUrl = activeImage;
-    if (displayUrl && !displayUrl.startsWith('http')) {
-        if (displayUrl.startsWith('/')) {
-            displayUrl = `${BACKEND_URL}${displayUrl}`;
-        } else {
-            displayUrl = `${BACKEND_URL}/proxy/image/${displayUrl}`;
+
+    const resolveUrl = (img) => {
+        if (!img) return null;
+        if (img.startsWith('http')) return img;
+        if (img.startsWith('/')) return `${BACKEND_URL}${img}`;
+        return `${BACKEND_URL}/proxy/image/${img}`;
+    };
+
+    // Swipe handling
+    const touchStartX = useRef(0);
+    const touchEndX = useRef(0);
+    const swiping = useRef(false);
+
+    const handleTouchStart = useCallback((e) => {
+        touchStartX.current = e.touches[0].clientX;
+        swiping.current = true;
+    }, []);
+
+    const handleTouchMove = useCallback((e) => {
+        touchEndX.current = e.touches[0].clientX;
+    }, []);
+
+    const handleTouchEnd = useCallback(() => {
+        if (!swiping.current) return;
+        swiping.current = false;
+        const diff = touchStartX.current - touchEndX.current;
+        const threshold = 50;
+
+        if (diff > threshold && activeIdx < images.length - 1) {
+            setActiveIdx(prev => prev + 1);
+        } else if (diff < -threshold && activeIdx > 0) {
+            setActiveIdx(prev => prev - 1);
         }
-    }
+    }, [activeIdx, images.length]);
 
     return (
         <div className="pb-32">
@@ -113,12 +138,29 @@ const ProductDetail = () => {
                     </div>
                 )}
 
-                <div className="aspect-square bg-gray-200 dark:bg-zinc-800 relative select-none">
-                    {displayUrl ? (
-                        <img src={displayUrl} className="w-full h-full object-cover" alt="Product" />
-                    ) : (
-                        <div className="flex items-center justify-center h-full text-gray-400">No Image</div>
-                    )}
+                {/* Swipeable Image Gallery */}
+                <div
+                    className="aspect-square bg-gray-200 dark:bg-zinc-800 relative select-none overflow-hidden"
+                    onTouchStart={handleTouchStart}
+                    onTouchMove={handleTouchMove}
+                    onTouchEnd={handleTouchEnd}
+                >
+                    <div
+                        className="flex h-full transition-transform duration-300 ease-out"
+                        style={{ transform: `translateX(-${activeIdx * 100}%)` }}
+                    >
+                        {images.length > 0 ? images.map((img, idx) => (
+                            <img
+                                key={idx}
+                                src={resolveUrl(img)}
+                                className="w-full h-full object-cover flex-shrink-0"
+                                alt={`Product ${idx + 1}`}
+                                draggable={false}
+                            />
+                        )) : (
+                            <div className="w-full h-full flex items-center justify-center text-gray-400">No Image</div>
+                        )}
+                    </div>
 
                     {/* Image Counter */}
                     {images.length > 1 && (
@@ -128,21 +170,16 @@ const ProductDetail = () => {
                     )}
                 </div>
 
-                {/* Thumbnails */}
+                {/* Dot Indicators */}
                 {images.length > 1 && (
-                    <div className="flex gap-2 overflow-x-auto p-4 scrollbar-hide bg-white dark:bg-zinc-900 border-b dark:border-zinc-800">
-                        {images.map((img, idx) => {
-                            let thumbUrl = img.startsWith('http') ? img : (img.startsWith('/') ? `${BACKEND_URL}${img}` : `${BACKEND_URL}/proxy/image/${img}`);
-                            return (
-                                <button
-                                    key={idx}
-                                    onClick={() => setActiveIdx(idx)}
-                                    className={`relative w-16 h-16 rounded-lg overflow-hidden flex-shrink-0 border-2 transition-all ${activeIdx === idx ? 'border-blue-600 scale-105' : 'border-transparent opacity-70 hover:opacity-100'}`}
-                                >
-                                    <img src={thumbUrl} className="w-full h-full object-cover" />
-                                </button>
-                            );
-                        })}
+                    <div className="flex justify-center gap-1.5 py-3 bg-white dark:bg-zinc-900 border-b dark:border-zinc-800">
+                        {images.map((_, idx) => (
+                            <button
+                                key={idx}
+                                onClick={() => setActiveIdx(idx)}
+                                className={`rounded-full transition-all ${activeIdx === idx ? 'w-6 h-2 bg-blue-600' : 'w-2 h-2 bg-gray-300 dark:bg-zinc-600'}`}
+                            />
+                        ))}
                     </div>
                 )}
             </div>
