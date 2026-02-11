@@ -143,8 +143,6 @@ def get_post(
     if not post:
         raise HTTPException(status_code=404, detail="Post not found")
 
-    # Track view if analytics enabled
-    analytics_enabled = crud.get_setting(db, "analytics_enabled", "true")
     user_id = None
 
     # Check Favorite
@@ -161,14 +159,14 @@ def get_post(
         except:
              pass
 
-    if analytics_enabled == "true":
-        try:
+    # Track view if analytics enabled (wrapped in try/except in case tables don't exist yet)
+    try:
+        analytics_enabled = crud.get_setting(db, "analytics_enabled", "true")
+        if analytics_enabled == "true":
             crud.record_post_view(db, post_id, user_id)
-        except:
-            pass
-
-    # Attach view count
-    setattr(post, "view_count", crud.get_post_view_count(db, post_id))
+        setattr(post, "view_count", crud.get_post_view_count(db, post_id))
+    except Exception:
+        setattr(post, "view_count", 0)
 
     return post
 

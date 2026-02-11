@@ -55,8 +55,6 @@ def seed_db():
     
     db.commit()
     db.close()
-    db.commit()
-    db.close()
     return {"message": "Seeding complete", "added": added}
 
 @app.get("/migrate_phone")

@@ -118,12 +118,6 @@ def update_post_status(db: Session, post_id: int, status: str, reason: str = Non
         db.refresh(post)
     return post
 
-# Payment
-    db.add(db_payment)
-    db.commit()
-    db.refresh(db_payment)
-    return db_payment
-
 def update_post(db: Session, post_id: int, updates: schemas.PostUpdate):
     post = get_post(db, post_id)
     if not post:
