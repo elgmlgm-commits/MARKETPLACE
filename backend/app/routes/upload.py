@@ -24,7 +24,7 @@ async def upload_file(file: UploadFile = File(...)):
         async with httpx.AsyncClient(timeout=30.0) as client:
             resp = await client.post(
                 f"{api_base}/sendPhoto",
-                data={"chat_id": storage_chat_id, "caption": "📸 Marketplace Upload"},
+                data={"chat_id": storage_chat_id, "disable_notification": "true"},
                 files={"photo": (file.filename, file_content, file.content_type or "image/jpeg")}
             )
 
