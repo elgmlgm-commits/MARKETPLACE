@@ -38,10 +38,18 @@ async def upload_file(file: UploadFile = File(...)):
         # Get the highest resolution photo (last in the array)
         photos = result["result"]["photo"]
         file_id = photos[-1]["file_id"]
+        message_id = result["result"]["message_id"]
+
+        # Delete the message so admin doesn't see it (file_id persists on Telegram servers)
+        async with httpx.AsyncClient(timeout=10.0) as client:
+            await client.post(
+                f"{api_base}/deleteMessage",
+                json={"chat_id": storage_chat_id, "message_id": message_id}
+            )
 
         return {
             "filename": file_id,
-            "url": file_id  # Frontend will route through /proxy/image/{file_id}
+            "url": file_id
         }
     except HTTPException:
         raise
