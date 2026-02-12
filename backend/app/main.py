@@ -115,6 +115,18 @@ def migrate_analytics():
     except Exception as e:
         return {"message": f"Migration failed: {e}"}
 
+@app.get("/migrate_payment_exempt")
+def migrate_payment_exempt():
+    from sqlalchemy import text
+    from .database import engine
+    with engine.connect() as conn:
+        try:
+            conn.execute(text("ALTER TABLE users ADD COLUMN payment_exempt BOOLEAN DEFAULT FALSE"))
+            conn.commit()
+            return {"message": "Migration successful: Added payment_exempt column"}
+        except Exception as e:
+            return {"message": f"Migration failed (maybe column exists): {e}"}
+
 @app.get("/seed_settings")
 def seed_settings():
     from .database import SessionLocal
@@ -123,6 +135,7 @@ def seed_settings():
     defaults = {
         "analytics_enabled": "true",
         "notifications_enabled": "true",
+        "payment_required": "true",
     }
     added = []
     for key, value in defaults.items():

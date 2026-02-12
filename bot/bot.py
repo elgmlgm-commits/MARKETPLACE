@@ -336,8 +336,30 @@ async def phone_state(update: Update, context: ContextTypes.DEFAULT_TYPE):
     if not phone or len(phone) < 9:
          await update.message.reply_text("Please enter a valid phone number (e.g. 0911223344):")
          return PHONE
-         
+
     context.user_data['phone'] = phone
+
+    # Check if payment is required for this user
+    payment_needed = True
+    try:
+        telegram_id = update.effective_user.id
+        async with aiohttp.ClientSession(timeout=aiohttp.ClientTimeout(total=10)) as session:
+            async with session.get(
+                f"{BACKEND_URL}/users/payment-required",
+                params={"telegram_id": telegram_id},
+                headers={"X-Bot-Secret": os.getenv("BOT_SECRET", "supersecretbotkey")}
+            ) as resp:
+                if resp.status == 200:
+                    data = await resp.json()
+                    payment_needed = data.get("required", True)
+    except Exception as e:
+        logging.warning(f"Payment check failed, defaulting to required: {e}")
+
+    if not payment_needed:
+        # Skip payment, submit directly
+        context.user_data['payment_screenshot_id'] = None
+        return await _submit_post(update, context)
+
     await update.message.reply_text(
         "Almost done! Please pay 100 ETB to Account: 1000123456789 (CBE).\n"
         "Then upload the payment screenshot."
@@ -345,33 +367,33 @@ async def phone_state(update: Update, context: ContextTypes.DEFAULT_TYPE):
     return PAYMENT
 
 async def payment(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    # Check if photo or document
+    if update.message.photo:
+        file_id = update.message.photo[-1].file_id
+    elif update.message.document:
+        file_id = update.message.document.file_id
+    else:
+        await update.message.reply_text("Please send an image.")
+        return PAYMENT
+
+    context.user_data['payment_screenshot_id'] = file_id
+    return await _submit_post(update, context)
+
+
+async def _submit_post(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    """Shared post submission logic used by both payment and skip-payment flows."""
     await update.message.reply_text("Submitting your post...")
-    
+
     try:
-        # Check if photo or document
-        if update.message.photo:
-            file_id = update.message.photo[-1].file_id
-        elif update.message.document:
-            file_id = update.message.document.file_id
-        else:
-            await update.message.reply_text("Please send an image.")
-            return PAYMENT
-
-        # Store ID for Admin Notification
-        context.user_data['payment_screenshot_id'] = file_id
-
-        # 1. Product Images: Construct Proxy URLs
         image_ids = context.user_data.get('images', [])
-        # Fallback for legacy single image if 'images' list is empty
         if not image_ids and context.user_data.get('image_path'):
             image_ids = [context.user_data.get('image_path')]
-            
+
         product_image_urls = [f"/proxy/image/{img_id}" for img_id in image_ids]
-        
-        # 3. Create Post
+
         telegram_id = update.effective_user.id
         username = update.effective_user.username
-        
+
         post_data_json = {
             "title": context.user_data['title'],
             "price": context.user_data['price'],
@@ -382,7 +404,7 @@ async def payment(update: Update, context: ContextTypes.DEFAULT_TYPE):
             "category_id": context.user_data['category_id']
         }
 
-        async with aiohttp.ClientSession() as session:
+        async with aiohttp.ClientSession(timeout=aiohttp.ClientTimeout(total=30)) as session:
              async with session.post(
                  f"{BACKEND_URL}/posts/bot_create",
                  json=post_data_json,
@@ -392,7 +414,7 @@ async def payment(update: Update, context: ContextTypes.DEFAULT_TYPE):
                  if resp.status == 200:
                      post_resp = await resp.json()
                      post_id = post_resp['id']
-                     
+
                      # Notify Admins
                      for admin_id in ADMIN_IDS:
                          caption = (
@@ -408,14 +430,10 @@ async def payment(update: Update, context: ContextTypes.DEFAULT_TYPE):
                                  InlineKeyboardButton("❌ Reject", callback_data=f"reject_{post_id}")
                              ]
                          ]
-                         
+
                          try:
-                             # 1. Send Product Image (First one)
                              product_file_id = context.user_data.get('images', [])[0] if context.user_data.get('images') else None
-                             # If we only stored proxies, we might not have the file_id handy if uploaded via Web?
-                             # Wait, if uploaded via Bot, 'images' has file_ids.
-                             # If uploaded via Web, we don't use this flow.
-                             
+
                              if product_file_id:
                                   await context.bot.send_photo(
                                       chat_id=admin_id,
@@ -432,18 +450,18 @@ async def payment(update: Update, context: ContextTypes.DEFAULT_TYPE):
                                       reply_markup=InlineKeyboardMarkup(keyboard)
                                   )
 
-                             # 2. Send Payment Screenshot (Follow-up)
+                             # Send Payment Screenshot if available
                              payment_id = context.user_data.get('payment_screenshot_id')
                              if payment_id:
                                  await context.bot.send_photo(
-                                     chat_id=admin_id, 
+                                     chat_id=admin_id,
                                      photo=payment_id,
                                      caption=f"🧾 Payment Proof for #{post_id}",
                                      parse_mode="HTML"
                                  )
                          except Exception as e:
                              logging.error(f"Failed to send admin notification: {e}")
-                         
+
                      await update.message.reply_text("✅ Post submitted successfully! Waiting for admin approval.\nUse /start to go back.")
                  else:
                      error_text = await resp.text()

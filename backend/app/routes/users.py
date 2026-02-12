@@ -1,7 +1,7 @@
 from fastapi import APIRouter, Depends, HTTPException, Header
 from sqlalchemy.orm import Session
 from .. import crud, schemas, database, auth
-from typing import Annotated
+from typing import Annotated, Optional
 
 router = APIRouter(prefix="/users", tags=["users"])
 
@@ -37,3 +37,36 @@ def get_me(
     if not user:
         raise HTTPException(status_code=404, detail="User not found")
     return user
+
+@router.get("/payment-required")
+def check_payment_required(
+    init_data: Optional[str] = Header(None, alias="X-Telegram-Init-Data"),
+    bot_secret: Optional[str] = Header(None, alias="X-Bot-Secret"),
+    telegram_id: Optional[int] = None,
+    db: Session = Depends(database.get_db)
+):
+    """Check if payment is required for this user to create a listing."""
+    from ..config import settings
+
+    user = None
+
+    # Bot auth path
+    if bot_secret and bot_secret == settings.BOT_SECRET and telegram_id:
+        user = crud.get_user_by_telegram_id(db, telegram_id)
+    elif init_data:
+        user_data = auth.validate_init_data(init_data)
+        user = crud.get_user_by_telegram_id(db, user_data["id"])
+    else:
+        raise HTTPException(status_code=401, detail="Authentication required")
+
+    # Global setting
+    global_required = crud.get_setting(db, "payment_required", "true") == "true"
+
+    if not global_required:
+        return {"required": False}
+
+    # User-level exemption
+    if user and getattr(user, "payment_exempt", False):
+        return {"required": False}
+
+    return {"required": True}

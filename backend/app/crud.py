@@ -73,34 +73,52 @@ def create_post(db: Session, post: schemas.PostCreate, seller_id: int):
     return db_post
 
 def get_posts(
-    db: Session, 
-    category_id: Optional[int] = None, 
-    seller_id: Optional[int] = None, 
+    db: Session,
+    category_id: Optional[int] = None,
+    seller_id: Optional[int] = None,
     search: Optional[str] = None,
     min_price: Optional[float] = None,
     max_price: Optional[float] = None,
+    date_from: Optional[str] = None,
+    date_to: Optional[str] = None,
     status: Optional[str] = "APPROVED",
-    limit: int = 20, 
+    limit: int = 20,
     skip: int = 0
 ):
     query = db.query(models.Post)
-    
+
     if status and status != "ALL":
         query = query.filter(models.Post.status == status)
     if category_id:
         query = query.filter(models.Post.category_id == category_id)
     if seller_id:
         query = query.filter(models.Post.seller_id == seller_id)
-        
+
     if search:
         query = query.filter(models.Post.title.ilike(f"%{search}%"))
-        
+
     if min_price is not None:
         query = query.filter(models.Post.price >= min_price)
-        
+
     if max_price is not None:
         query = query.filter(models.Post.price <= max_price)
-        
+
+    if date_from:
+        from datetime import datetime
+        try:
+            dt_from = datetime.fromisoformat(date_from)
+            query = query.filter(models.Post.created_at >= dt_from)
+        except ValueError:
+            pass
+
+    if date_to:
+        from datetime import datetime
+        try:
+            dt_to = datetime.fromisoformat(date_to)
+            query = query.filter(models.Post.created_at <= dt_to)
+        except ValueError:
+            pass
+
     return query.order_by(models.Post.created_at.desc()).offset(skip).limit(limit).all()
 
 def get_post(db: Session, post_id: int):
@@ -285,6 +303,14 @@ def toggle_user_block(db: Session, user_id: int):
     user = db.query(models.User).filter(models.User.id == user_id).first()
     if user:
         user.is_blocked = not user.is_blocked
+        db.commit()
+        db.refresh(user)
+    return user
+
+def toggle_payment_exempt(db: Session, user_id: int):
+    user = db.query(models.User).filter(models.User.id == user_id).first()
+    if user:
+        user.payment_exempt = not user.payment_exempt
         db.commit()
         db.refresh(user)
     return user

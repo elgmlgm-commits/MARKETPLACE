@@ -17,6 +17,7 @@ const Home = () => {
     const [debouncedSearch, setDebouncedSearch] = useState("");
     const [showFilters, setShowFilters] = useState(false);
     const [priceRange, setPriceRange] = useState({ min: "", max: "" });
+    const [dateFilter, setDateFilter] = useState("all"); // all, today, week, month
 
     // Debounce Logic
     useEffect(() => {
@@ -29,7 +30,22 @@ const Home = () => {
     // Fetch Data on Change
     useEffect(() => {
         fetchData();
-    }, [selectedCategory, debouncedSearch, priceRange.min, priceRange.max]);
+    }, [selectedCategory, debouncedSearch, priceRange.min, priceRange.max, dateFilter]);
+
+    const getDateFrom = () => {
+        const now = new Date();
+        if (dateFilter === 'today') {
+            now.setHours(0, 0, 0, 0);
+            return now.toISOString();
+        } else if (dateFilter === 'week') {
+            now.setDate(now.getDate() - 7);
+            return now.toISOString();
+        } else if (dateFilter === 'month') {
+            now.setMonth(now.getMonth() - 1);
+            return now.toISOString();
+        }
+        return null;
+    };
 
     const fetchData = async () => {
         setLoading(true);
@@ -40,6 +56,8 @@ const Home = () => {
             if (debouncedSearch) params.search = debouncedSearch;
             if (priceRange.min) params.min_price = priceRange.min;
             if (priceRange.max) params.max_price = priceRange.max;
+            const df = getDateFrom();
+            if (df) params.date_from = df;
 
             // Fetch Categories only once if empty
             if (categories.length === 0) {
@@ -102,6 +120,31 @@ const Home = () => {
                             onChange={(e) => setPriceRange({ ...priceRange, max: e.target.value })}
                             className="w-1/2 p-2 bg-white dark:bg-zinc-800 border rounded-lg text-sm"
                         />
+                    </div>
+
+                    <div className="pt-2">
+                        <span className="text-sm font-semibold text-gray-700 dark:text-gray-300">Listed Date</span>
+                        <div className="flex gap-2 mt-2">
+                            {[
+                                { value: 'all', label: 'All Time' },
+                                { value: 'today', label: 'Today' },
+                                { value: 'week', label: 'This Week' },
+                                { value: 'month', label: 'This Month' },
+                            ].map(opt => (
+                                <button
+                                    key={opt.value}
+                                    type="button"
+                                    onClick={() => setDateFilter(opt.value)}
+                                    className={`px-3 py-1.5 rounded-full text-xs font-medium ${
+                                        dateFilter === opt.value
+                                            ? 'bg-blue-600 text-white'
+                                            : 'bg-white dark:bg-zinc-800 text-gray-600 dark:text-gray-300 border'
+                                    }`}
+                                >
+                                    {opt.label}
+                                </button>
+                            ))}
+                        </div>
                     </div>
                 </div>
             )}

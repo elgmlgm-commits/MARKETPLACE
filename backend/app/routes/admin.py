@@ -212,6 +212,7 @@ def get_users(
             "username": u.username,
             "role": u.role,
             "is_blocked": u.is_blocked,
+            "payment_exempt": getattr(u, "payment_exempt", False),
             "created_at": u.created_at.isoformat() if u.created_at else None,
             "post_count": getattr(u, "post_count", 0)
         }
@@ -260,3 +261,79 @@ def update_settings(
 ):
     updated = crud.update_setting(db, setting.key, setting.value)
     return {"key": updated.key, "value": updated.value}
+
+# Payment Exempt Toggle
+@router.post("/users/{user_id}/payment-exempt")
+def toggle_payment_exempt(
+    user_id: int,
+    user_data: dict = Depends(verify_admin),
+    db: Session = Depends(database.get_db)
+):
+    user = crud.toggle_payment_exempt(db, user_id)
+    if not user:
+        raise HTTPException(status_code=404, detail="User not found")
+    return {"id": user.id, "payment_exempt": user.payment_exempt}
+
+# Broadcast
+@router.post("/broadcast")
+async def broadcast_message(
+    body: schemas.BroadcastMessage,
+    background_tasks: BackgroundTasks,
+    user_data: dict = Depends(verify_admin),
+    db: Session = Depends(database.get_db)
+):
+    users = crud.get_all_active_users(db)
+    telegram_ids = [u.telegram_id for u in users]
+    background_tasks.add_task(_send_broadcast, body.message, telegram_ids)
+    return {"message": "Broadcast queued", "recipients": len(telegram_ids)}
+
+
+async def _send_broadcast(message: str, telegram_ids: list):
+    """Background task: send a message to all active users."""
+    from ..config import settings
+    import httpx
+
+    api_base = f"https://api.telegram.org/bot{settings.BOT_TOKEN}"
+    success = 0
+    failed = 0
+
+    async with httpx.AsyncClient(timeout=30.0) as client:
+        for tid in telegram_ids:
+            try:
+                await client.post(
+                    f"{api_base}/sendMessage",
+                    json={"chat_id": tid, "text": message, "parse_mode": "HTML"}
+                )
+                success += 1
+            except Exception as e:
+                failed += 1
+                print(f"Broadcast failed for {tid}: {e}")
+
+    print(f"Broadcast complete: {success} sent, {failed} failed")
+
+# Admin Listings (all posts, any status)
+@router.get("/listings")
+def get_all_listings(
+    search: Optional[str] = None,
+    status: Optional[str] = "ALL",
+    skip: int = 0,
+    limit: int = 50,
+    user_data: dict = Depends(verify_admin),
+    db: Session = Depends(database.get_db)
+):
+    posts = crud.get_posts(db, search=search, status=status, skip=skip, limit=limit)
+    return [
+        {
+            "id": p.id,
+            "title": p.title,
+            "price": p.price,
+            "status": p.status,
+            "seller_name": p.seller_name,
+            "contact_info": p.contact_info,
+            "images": p.images,
+            "created_at": p.created_at.isoformat() if p.created_at else None,
+            "category": p.category.name if p.category else None,
+            "seller_username": p.seller.username if p.seller else None,
+        }
+        for p in posts
+    ]

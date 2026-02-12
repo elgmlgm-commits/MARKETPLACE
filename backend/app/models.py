@@ -11,6 +11,7 @@ class User(Base):
     username = Column(String, nullable=True)
     role = Column(String, default="user") # user, seller, admin
     is_blocked = Column(Boolean, default=False)
+    payment_exempt = Column(Boolean, default=False)
     created_at = Column(DateTime(timezone=True), server_default=func.now())
 
 class Category(Base):

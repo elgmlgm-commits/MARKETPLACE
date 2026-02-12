@@ -74,6 +74,8 @@ def get_posts(
     search: Optional[str] = None,
     min_price: Optional[float] = None,
     max_price: Optional[float] = None,
+    date_from: Optional[str] = None,
+    date_to: Optional[str] = None,
     skip: int = 0,
     limit: int = 20,
     init_data: Optional[str] = Header(None, alias="X-Telegram-Init-Data"),
@@ -83,14 +85,16 @@ def get_posts(
     Get generic approved posts for the marketplace.
     """
     posts = crud.get_posts(
-        db, 
-        category_id=category_id, 
-        seller_id=seller_id, 
+        db,
+        category_id=category_id,
+        seller_id=seller_id,
         search=search,
         min_price=min_price,
         max_price=max_price,
-        status="APPROVED", 
-        skip=skip, 
+        date_from=date_from,
+        date_to=date_to,
+        status="APPROVED",
+        skip=skip,
         limit=limit
     )
     
@@ -476,28 +480,38 @@ async def update_post(
         old_price = post.price
         updated_post = crud.update_post(db, post_id, updates)
         
-        # PRICE ALERT NOTIFICATION
-        if updates.price is not None and updates.price < old_price:
+        # PRICE ALERT NOTIFICATIONS
+        if updates.price is not None and updates.price != old_price:
              try:
                  import httpx
                  from ..config import settings
-                 
+
                  favorited_users = crud.get_favorited_users(db, post_id)
                  if favorited_users:
                      api_base = f"https://api.telegram.org/bot{settings.BOT_TOKEN}"
-                     msg = (
-                         f"📉 <b>Price Drop Alert!</b>\n\n"
-                         f"The item <b>{updated_post.title}</b> is now cheaper!\n"
-                         f"Original: {old_price} ETB\n"
-                         f"Now: <b>{updated_post.price} ETB</b>\n\n"
-                         f"Check it out in the app!"
-                     )
-                     
-                     async with httpx.AsyncClient() as client:
+
+                     if updates.price < old_price:
+                         msg = (
+                             f"📉 <b>Price Drop Alert!</b>\n\n"
+                             f"The item <b>{updated_post.title}</b> is now cheaper!\n"
+                             f"Original: {old_price} ETB\n"
+                             f"Now: <b>{updated_post.price} ETB</b>\n\n"
+                             f"Check it out in the app!"
+                         )
+                     else:
+                         msg = (
+                             f"📈 <b>Price Increase Alert!</b>\n\n"
+                             f"The item <b>{updated_post.title}</b> price has changed.\n"
+                             f"Was: {old_price} ETB\n"
+                             f"Now: <b>{updated_post.price} ETB</b>\n\n"
+                             f"Check it out in the app!"
+                         )
+
+                     async with httpx.AsyncClient(timeout=30.0) as client:
                          for fu in favorited_users:
                              try:
                                  await client.post(
-                                     f"{api_base}/sendMessage", 
+                                     f"{api_base}/sendMessage",
                                      json={"chat_id": fu.telegram_id, "text": msg, "parse_mode": "HTML"}
                                  )
                              except:

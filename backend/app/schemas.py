@@ -28,6 +28,7 @@ class UserCreate(UserBase):
 class User(UserBase):
     id: int
     is_blocked: bool
+    payment_exempt: Optional[bool] = False
     created_at: datetime
     
     class Config:
@@ -95,6 +96,9 @@ class Post(PostBase):
 # Admin Schemas
 class UserAdmin(User):
     post_count: Optional[int] = 0
+
+class BroadcastMessage(BaseModel):
+    message: str
 
 class SettingUpdate(BaseModel):
     key: str

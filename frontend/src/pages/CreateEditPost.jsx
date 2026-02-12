@@ -23,12 +23,21 @@ const CreateEditPost = () => {
     const [images, setImages] = useState([]); // List of strings (IDs or URLs)
 
     const [paymentScreenshot, setPaymentScreenshot] = useState(""); // Single string (URL)
+    const [paymentRequired, setPaymentRequired] = useState(true);
 
     // Initial Fetch
     useEffect(() => {
         const init = async () => {
             setLoading(true);
             try {
+                // Check if payment is required
+                try {
+                    const payRes = await api.get('/users/payment-required');
+                    setPaymentRequired(payRes.data.required);
+                } catch {
+                    // Default to required if check fails
+                }
+
                 // Fetch Categories
                 const catRes = await api.get('/posts/categories');
                 setCategories(catRes.data);
@@ -134,8 +143,12 @@ const CreateEditPost = () => {
         e.preventDefault();
 
         // Validation
-        if (!title || !price || !categoryId || images.length === 0 || !phone || !paymentScreenshot) {
-            alert("Please fill all required fields (including Phone, Images, and Payment Verification).");
+        if (!title || !price || !categoryId || images.length === 0 || !phone) {
+            alert("Please fill all required fields (Title, Price, Category, Images, Phone).");
+            return;
+        }
+        if (paymentRequired && !paymentScreenshot) {
+            alert("Please upload a payment verification screenshot.");
             return;
         }
 
@@ -316,8 +329,8 @@ const CreateEditPost = () => {
                 </div>
 
                 {/* Payment Screenshot */}
-                <div>
-                    <label className="block text-sm font-medium mb-2">Payment Verification</label>
+                {paymentRequired && <div>
+                    <label className="block text-sm font-medium mb-2">Payment Verification *</label>
                     <div className="border border-gray-200 dark:border-zinc-800 rounded-xl p-4 bg-gray-50 dark:bg-zinc-900">
                         <p className="text-sm text-gray-600 dark:text-gray-400 mb-3">
                             Upload a screenshot of your payment receipt.
@@ -356,7 +369,7 @@ const CreateEditPost = () => {
                             </label>
                         )}
                     </div>
-                </div>
+                </div>}
 
                 {/* Submit */}
                 {/* Actions */}
