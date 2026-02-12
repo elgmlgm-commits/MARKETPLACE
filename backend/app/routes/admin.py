@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Depends, HTTPException, Header
+from fastapi import APIRouter, Depends, HTTPException, Header, BackgroundTasks
 from sqlalchemy.orm import Session
 from typing import List, Annotated, Optional
 from .. import crud, schemas, database, auth, config
@@ -39,154 +39,128 @@ def get_pending_posts(
 @router.post("/posts/{post_id}/approve")
 async def approve_post(
     post_id: int,
+    background_tasks: BackgroundTasks,
     user_data: dict = Depends(verify_admin),
     db: Session = Depends(database.get_db)
 ):
     # 1. Update Status
     updated_post = crud.update_post_status(db, post_id, "APPROVED")
+    if not updated_post:
+        raise HTTPException(status_code=404, detail="Post not found")
 
-    from ..config import settings
+    # Capture post data before returning (ORM object won't be available in background)
+    post_data = {
+        "id": updated_post.id,
+        "title": updated_post.title,
+        "price": updated_post.price,
+        "description": (updated_post.description or "")[:100],
+        "phone": updated_post.phone,
+        "category_name": updated_post.category.name if updated_post.category else "Unknown",
+        "images": updated_post.images or [],
+    }
+
+    # 2. Schedule notifications in background (don't block the response)
+    background_tasks.add_task(_send_approve_notifications, post_id, post_data)
+
+    return {"id": updated_post.id, "status": "APPROVED"}
+
+
+async def _send_approve_notifications(post_id: int, post_data: dict):
+    """Background task: broadcast to channel + notify users."""
+    from ..config import settings, get_admin_ids
+    from ..database import SessionLocal
     import httpx
     import json
-    import os
+    import time
 
-    # 2. Broadcast to Channel (Async)
-    try:
-        channel_id = settings.CHANNEL_ID
-        if not channel_id:
-            print("Warning: No CHANNEL_ID set, skipping channel broadcast.")
-        else:
-            # Construct Caption
-            web_app_url = settings.FRONTEND_URL
-            # Fallback if not set
-            if not web_app_url or "localhost" in web_app_url:
-                 web_app_url = "https://marketplace-three-umber.vercel.app"
+    api_base = f"https://api.telegram.org/bot{settings.BOT_TOKEN}"
+    web_app_url = settings.FRONTEND_URL
+    if not web_app_url or "localhost" in web_app_url:
+        web_app_url = "https://marketplace-three-umber.vercel.app"
 
-            caption = (
-                f"✨ <b>New Arrival!</b>\n\n"
-                f"📦 <b>{updated_post.title}</b>\n"
-                f"💰 {updated_post.price} ETB\n"
-                f"📂 {updated_post.category.name}\n\n"
-                f"<i>{updated_post.description[:100]}...</i>\n\n"
-                f"📞 Contact: {updated_post.phone}\n"
-            )
+    first_img = post_data["images"][0] if post_data["images"] else None
 
-            # Button using web_app (direct Mini App open)
-            kb = {
-                "inline_keyboard": [[
+    async with httpx.AsyncClient(timeout=30.0) as client:
+        # --- Channel Broadcast ---
+        try:
+            channel_id = settings.CHANNEL_ID
+            if channel_id:
+                caption = (
+                    f"✨ <b>New Arrival!</b>\n\n"
+                    f"📦 <b>{post_data['title']}</b>\n"
+                    f"💰 {post_data['price']} ETB\n"
+                    f"📂 {post_data['category_name']}\n\n"
+                    f"<i>{post_data['description']}...</i>\n\n"
+                    f"📞 Contact: {post_data['phone']}\n"
+                )
+                kb = json.dumps({"inline_keyboard": [[
                     {"text": "🛍️ Buy Now", "web_app": {"url": f"{web_app_url}/product/{post_id}"}}
-                ]]
-            }
+                ]]})
 
-            api_base = f"https://api.telegram.org/bot{settings.BOT_TOKEN}"
-            first_img = updated_post.images[0] if updated_post.images else None
-
-            async with httpx.AsyncClient() as client:
                 payload = {
                     "chat_id": channel_id,
                     "caption": caption,
                     "parse_mode": "HTML",
-                    "reply_markup": json.dumps(kb)
+                    "reply_markup": kb
                 }
 
-                files = None
-                if first_img:
-                    if first_img.startswith("/"):
-                         # Local File
-                         local_path = first_img.lstrip("/")
-                         if os.path.exists(local_path):
-                             files = {"photo": open(local_path, "rb")}
-                             await client.post(f"{api_base}/sendPhoto", data=payload, files=files)
-                         else:
-                             payload["text"] = caption + "\n\n(Image missing)"
-                             del payload["caption"]
-                             await client.post(f"{api_base}/sendMessage", json=payload)
-                    else:
-                        # Generic URL or ID
-                        payload["photo"] = first_img
-                        await client.post(f"{api_base}/sendPhoto", json=payload)
+                if first_img and not first_img.startswith("/"):
+                    payload["photo"] = first_img
+                    await client.post(f"{api_base}/sendPhoto", json=payload)
                 else:
                     payload["text"] = caption
                     del payload["caption"]
                     await client.post(f"{api_base}/sendMessage", json=payload)
+        except Exception as e:
+            print(f"Channel Broadcast Failed: {e}")
 
-    except Exception as e:
-        print(f"Channel Broadcast Failed: {e}")
+        # --- User Notifications ---
+        try:
+            from .. import models
+            notify_db = SessionLocal()
+            all_users = notify_db.query(models.User).filter(models.User.is_blocked == False).all()
+            notify_db.close()
+        except Exception as e:
+            print(f"Failed to get users for notification: {e}")
+            return
 
-    # 3. Notify all bot users about the new listing
-    try:
-        all_users = crud.get_all_active_users(db)
-        api_base = f"https://api.telegram.org/bot{settings.BOT_TOKEN}"
-
-        # Shorter notification for individual users
+        timestamp = int(time.time())
         user_caption = (
             f"🆕 <b>New Listing Available!</b>\n\n"
-            f"📦 <b>{updated_post.title}</b>\n"
-            f"💰 {updated_post.price} ETB\n"
-            f"📂 Category: {updated_post.category.name}\n\n"
+            f"📦 <b>{post_data['title']}</b>\n"
+            f"💰 {post_data['price']} ETB\n"
+            f"📂 Category: {post_data['category_name']}\n\n"
             f"Tap below to view details!"
         )
+        kb = json.dumps({"inline_keyboard": [[
+            {"text": "👀 View Listing", "web_app": {"url": f"{web_app_url}/product/{post_id}?t={timestamp}"}}
+        ]]})
 
-        # Button using web_app with timestamp query param (forces page reload)
-        import time
-        timestamp = int(time.time())
-        web_app_url = settings.FRONTEND_URL
-        if not web_app_url or "localhost" in web_app_url:
-            web_app_url = "https://marketplace-three-umber.vercel.app"
+        success_count = 0
+        fail_count = 0
 
-        kb = {
-            "inline_keyboard": [[
-                {"text": "👀 View Listing", "web_app": {"url": f"{web_app_url}/product/{post_id}?t={timestamp}"}}
-            ]]
-        }
+        for user in all_users:
+            try:
+                payload = {
+                    "chat_id": user.telegram_id,
+                    "parse_mode": "HTML",
+                    "reply_markup": kb
+                }
 
-        first_img = updated_post.images[0] if updated_post.images else None
+                if first_img and not first_img.startswith("/"):
+                    payload["photo"] = first_img
+                    payload["caption"] = user_caption
+                    await client.post(f"{api_base}/sendPhoto", json=payload)
+                else:
+                    payload["text"] = user_caption
+                    await client.post(f"{api_base}/sendMessage", json=payload)
 
-        async with httpx.AsyncClient(timeout=30.0) as client:
-            success_count = 0
-            fail_count = 0
+                success_count += 1
+            except Exception as user_error:
+                fail_count += 1
+                print(f"Failed to notify user {user.telegram_id}: {user_error}")
 
-            for user in all_users:
-                try:
-                    payload = {
-                        "chat_id": user.telegram_id,
-                        "caption": user_caption,
-                        "parse_mode": "HTML",
-                        "reply_markup": json.dumps(kb)
-                    }
-
-                    if first_img:
-                        # Use file_id or URL (not local path for user notifications)
-                        if not first_img.startswith("/"):
-                            payload["photo"] = first_img
-                            await client.post(f"{api_base}/sendPhoto", json=payload)
-                        else:
-                            # Skip local files for user notifications
-                            payload["text"] = user_caption
-                            del payload["caption"]
-                            await client.post(f"{api_base}/sendMessage", json=payload)
-                    else:
-                        payload["text"] = user_caption
-                        del payload["caption"]
-                        await client.post(f"{api_base}/sendMessage", json=payload)
-
-                    success_count += 1
-
-                except Exception as user_error:
-                    fail_count += 1
-                    # User might have blocked the bot
-                    if "bot was blocked by the user" in str(user_error).lower():
-                        # Mark user as blocked
-                        user.is_blocked = True
-                        db.commit()
-                    print(f"Failed to notify user {user.telegram_id}: {user_error}")
-
-            print(f"User notification complete: {success_count} successful, {fail_count} failed")
-
-    except Exception as e:
-        print(f"User Broadcast Failed: {e}")
-
-    return updated_post
+        print(f"User notification complete: {success_count} successful, {fail_count} failed")
 
 @router.post("/posts/{post_id}/reject")
 def reject_post(
