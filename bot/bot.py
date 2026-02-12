@@ -495,15 +495,26 @@ async def admin_action(update: Update, context: ContextTypes.DEFAULT_TYPE):
                 return None
 
             post_details = await get_post_details(post_id)
-            owner_id = post_details.get('telegram_id') if post_details else None
-            logging.info(f"Post details: {post_details}, owner_id: {owner_id}")
+            # owner telegram_id is nested inside seller object
+            owner_id = post_details.get('seller', {}).get('telegram_id') if post_details else None
+            logging.info(f"Post details fetched, owner_id: {owner_id}")
+
+            # Helper to edit the message (handles both photo captions and text messages)
+            async def update_msg(suffix):
+                try:
+                    if query.message.caption is not None:
+                        await query.edit_message_caption(caption=f"{query.message.caption}\n\n{suffix}")
+                    else:
+                        await query.edit_message_text(text=f"{query.message.text}\n\n{suffix}")
+                except Exception as edit_err:
+                    logging.error(f"Failed to edit message: {edit_err}")
 
             if action == "approve":
                 url = f"{BACKEND_URL}/admin/posts/{post_id}/approve"
                 logging.info(f"Calling approve URL: {url}")
-                async with session.post(url, headers=headers) as resp:
+                async with session.post(url, headers=headers, timeout=aiohttp.ClientTimeout(total=30)) as resp:
                     if resp.status == 200:
-                        await query.edit_message_caption(caption=f"{query.message.caption}\n\n✅ APPROVED")
+                        await update_msg("✅ APPROVED")
                         if owner_id:
                             try:
                                 await context.bot.send_message(chat_id=owner_id, text=f"✅ Your post '{post_details['title']}' has been APPROVED and is now live in the store!")
@@ -512,14 +523,14 @@ async def admin_action(update: Update, context: ContextTypes.DEFAULT_TYPE):
                     else:
                         err_text = await resp.text()
                         logging.error(f"Approval Failed {resp.status}: {err_text}")
-                        await query.edit_message_caption(caption=f"{query.message.caption}\n\n❌ APPROVAL FAILED: {err_text[:100]}")
+                        await update_msg(f"❌ APPROVAL FAILED: {err_text[:100]}")
 
             elif action == "reject":
                 url = f"{BACKEND_URL}/admin/posts/{post_id}/reject?reason=AdminRejected"
                 logging.info(f"Calling reject URL: {url}")
-                async with session.post(url, headers=headers) as resp:
+                async with session.post(url, headers=headers, timeout=aiohttp.ClientTimeout(total=30)) as resp:
                     if resp.status == 200:
-                        await query.edit_message_caption(caption=f"{query.message.caption}\n\n❌ REJECTED")
+                        await update_msg("❌ REJECTED")
                         if owner_id:
                             try:
                                 await context.bot.send_message(chat_id=owner_id, text=f"❌ Your post '{post_details['title']}' has been REJECTED by the admin.")
@@ -528,12 +539,15 @@ async def admin_action(update: Update, context: ContextTypes.DEFAULT_TYPE):
                     else:
                         err_text = await resp.text()
                         logging.error(f"Rejection Failed {resp.status}: {err_text}")
-                        await query.edit_message_caption(caption=f"{query.message.caption}\n\n❌ REJECTION FAILED: {err_text[:100]}")
+                        await update_msg(f"❌ REJECTION FAILED: {err_text[:100]}")
 
     except Exception as e:
         logging.error(f"Admin action error: {e}")
         try:
-            await query.edit_message_caption(caption=f"{query.message.caption}\n\n❌ ERROR: {str(e)[:50]}")
+            if query.message.caption is not None:
+                await query.edit_message_caption(caption=f"{query.message.caption}\n\n❌ ERROR: {str(e)[:50]}")
+            else:
+                await query.edit_message_text(text=f"{query.message.text}\n\n❌ ERROR: {str(e)[:50]}")
         except:
             pass
 
