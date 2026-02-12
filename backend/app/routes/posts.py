@@ -143,6 +143,7 @@ def get_post(
     if not post:
         raise HTTPException(status_code=404, detail="Post not found")
 
+    is_favorited = False
     user_id = None
 
     # Check Favorite
@@ -155,19 +156,33 @@ def get_post(
                 user_favs = crud.get_favorites(db, user.id)
                 fav_ids = {fav.id for fav in user_favs}
                 if post.id in fav_ids:
-                    setattr(post, "is_favorited", True)
-        except:
-             pass
+                    is_favorited = True
+        except Exception:
+            try:
+                db.rollback()
+            except Exception:
+                pass
 
-    # Track view if analytics enabled (wrapped in try/except in case tables don't exist yet)
+    # Track view if analytics enabled
+    view_count = 0
     try:
         analytics_enabled = crud.get_setting(db, "analytics_enabled", "true")
         if analytics_enabled == "true":
             crud.record_post_view(db, post_id, user_id)
-        setattr(post, "view_count", crud.get_post_view_count(db, post_id))
+        view_count = crud.get_post_view_count(db, post_id)
     except Exception:
-        db.rollback()
-        setattr(post, "view_count", 0)
+        try:
+            db.rollback()
+        except Exception:
+            pass
+
+    # Re-fetch post to ensure clean ORM state after any rollbacks
+    post = crud.get_post(db, post_id)
+    if not post:
+        raise HTTPException(status_code=404, detail="Post not found")
+
+    setattr(post, "is_favorited", is_favorited)
+    setattr(post, "view_count", view_count)
 
     return post
 
