@@ -19,6 +19,34 @@ const ProductDetail = () => {
 
     const [morePosts, setMorePosts] = useState([]);
 
+    // Swipe handling — hooks must be before any early returns
+    const touchStartX = useRef(0);
+    const touchEndX = useRef(0);
+    const swiping = useRef(false);
+
+    const handleTouchStart = useCallback((e) => {
+        touchStartX.current = e.touches[0].clientX;
+        swiping.current = true;
+    }, []);
+
+    const handleTouchMove = useCallback((e) => {
+        touchEndX.current = e.touches[0].clientX;
+    }, []);
+
+    const handleTouchEnd = useCallback(() => {
+        if (!swiping.current) return;
+        swiping.current = false;
+        const diff = touchStartX.current - touchEndX.current;
+        const threshold = 50;
+        const imgCount = post?.images?.length || 0;
+
+        if (diff > threshold && activeIdx < imgCount - 1) {
+            setActiveIdx(prev => prev + 1);
+        } else if (diff < -threshold && activeIdx > 0) {
+            setActiveIdx(prev => prev - 1);
+        }
+    }, [activeIdx, post]);
+
     useEffect(() => {
         const fetchData = async () => {
             setLoading(true);
@@ -92,33 +120,6 @@ const ProductDetail = () => {
         if (img.startsWith('/')) return `${BACKEND_URL}${img}`;
         return `${BACKEND_URL}/proxy/image/${img}`;
     };
-
-    // Swipe handling
-    const touchStartX = useRef(0);
-    const touchEndX = useRef(0);
-    const swiping = useRef(false);
-
-    const handleTouchStart = useCallback((e) => {
-        touchStartX.current = e.touches[0].clientX;
-        swiping.current = true;
-    }, []);
-
-    const handleTouchMove = useCallback((e) => {
-        touchEndX.current = e.touches[0].clientX;
-    }, []);
-
-    const handleTouchEnd = useCallback(() => {
-        if (!swiping.current) return;
-        swiping.current = false;
-        const diff = touchStartX.current - touchEndX.current;
-        const threshold = 50;
-
-        if (diff > threshold && activeIdx < images.length - 1) {
-            setActiveIdx(prev => prev + 1);
-        } else if (diff < -threshold && activeIdx > 0) {
-            setActiveIdx(prev => prev - 1);
-        }
-    }, [activeIdx, images.length]);
 
     return (
         <div className="pb-32">
