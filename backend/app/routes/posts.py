@@ -443,16 +443,32 @@ def toggle_favorite(
         user_data = auth.validate_init_data(init_data)
         user = crud.get_user_by_telegram_id(db, user_data["id"])
         if not user:
-             # Auto-register if needed, or fail
              user_in = schemas.UserCreate(telegram_id=user_data["id"], username=user_data.get("username"), role="user")
              user = crud.create_user(db, user_in)
-        
+
         added = crud.toggle_favorite(db, user.id, post_id)
         return {"favorited": added}
     except Exception as e:
         raise HTTPException(status_code=401, detail=str(e))
 
+@router.post("/{post_id}/bot_favorite")
+def bot_toggle_favorite(
+    post_id: int,
+    telegram_id: int,
+    bot_secret: str = Header(alias="X-Bot-Secret"),
+    db: Session = Depends(database.get_db)
+):
+    """Toggle favorite via bot (no init_data needed)."""
+    from ..config import settings
+    if bot_secret != settings.BOT_SECRET:
+        raise HTTPException(status_code=403, detail="Invalid Bot Secret")
 
+    user = crud.get_user_by_telegram_id(db, telegram_id)
+    if not user:
+        raise HTTPException(status_code=404, detail="User not found")
+
+    added = crud.toggle_favorite(db, user.id, post_id)
+    return {"favorited": added}
 
 @router.put("/{post_id}", response_model=schemas.Post)
 async def update_post(

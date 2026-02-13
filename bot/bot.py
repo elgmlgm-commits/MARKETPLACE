@@ -569,6 +569,44 @@ async def admin_action(update: Update, context: ContextTypes.DEFAULT_TYPE):
         except:
             pass
 
+async def favorite_action(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    """Handle favorite button clicks from listing notifications."""
+    query = update.callback_query
+    try:
+        await query.answer()
+    except Exception:
+        pass
+
+    data = query.data  # e.g. "fav_123"
+    try:
+        _, post_id_str = data.split("_", 1)
+        post_id = int(post_id_str)
+    except ValueError:
+        return
+
+    telegram_id = query.from_user.id
+
+    try:
+        async with aiohttp.ClientSession(timeout=aiohttp.ClientTimeout(total=15)) as session:
+            async with session.post(
+                f"{BACKEND_URL}/posts/{post_id}/bot_favorite",
+                params={"telegram_id": telegram_id},
+                headers={"X-Bot-Secret": os.getenv("BOT_SECRET", "supersecretbotkey")}
+            ) as resp:
+                if resp.status == 200:
+                    result = await resp.json()
+                    if result.get("favorited"):
+                        await query.answer("❤️ Added to your favorites!", show_alert=True)
+                    else:
+                        await query.answer("💔 Removed from favorites.", show_alert=True)
+                elif resp.status == 404:
+                    await query.answer("User not found. Send /start first.", show_alert=True)
+                else:
+                    await query.answer("Failed to update favorite.", show_alert=True)
+    except Exception as e:
+        logging.error(f"Favorite action error: {e}")
+        await query.answer("Something went wrong.", show_alert=True)
+
 async def error_handler(update: object, context: ContextTypes.DEFAULT_TYPE) -> None:
     """Log errors caused by updates."""
     logging.error(f"Exception while handling an update: {context.error}")
@@ -660,6 +698,7 @@ def main():
 
     application.add_handler(conv_handler)
     application.add_handler(CallbackQueryHandler(admin_action, pattern="^(approve|reject)_"))
+    application.add_handler(CallbackQueryHandler(favorite_action, pattern="^fav_"))
 
     # Add error handler
     application.add_error_handler(error_handler)
