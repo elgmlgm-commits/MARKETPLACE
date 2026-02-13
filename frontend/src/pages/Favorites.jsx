@@ -1,5 +1,5 @@
 
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import api from '../lib/api';
 import ProductCard from '../components/ProductCard';
@@ -10,9 +10,15 @@ const Favorites = () => {
     const location = useLocation();
     const [posts, setPosts] = useState([]);
     const [loading, setLoading] = useState(true);
+    const lastFetchRef = useRef(0);
 
-    const fetchFavorites = useCallback(async () => {
-        setLoading(true);
+    const fetchFavorites = useCallback(async (showLoading = true) => {
+        // Throttle: don't re-fetch if last fetch was less than 2 seconds ago
+        const now = Date.now();
+        if (now - lastFetchRef.current < 2000) return;
+        lastFetchRef.current = now;
+
+        if (showLoading) setLoading(true);
         try {
             const response = await api.get('/posts/favorites');
             setPosts(response.data);
@@ -28,15 +34,30 @@ const Favorites = () => {
         fetchFavorites();
     }, [location.key, fetchFavorites]);
 
-    // Re-fetch when user switches back to the app (e.g. after using the bot)
+    // Re-fetch when user returns to the app (covers bot interactions, tab switches, etc.)
     useEffect(() => {
         const handleVisibility = () => {
             if (document.visibilityState === 'visible') {
-                fetchFavorites();
+                fetchFavorites(false);
             }
         };
+        const handleFocus = () => fetchFavorites(false);
+
         document.addEventListener('visibilitychange', handleVisibility);
-        return () => document.removeEventListener('visibilitychange', handleVisibility);
+        window.addEventListener('focus', handleFocus);
+
+        // Telegram WebApp activated event (newer Telegram clients)
+        try {
+            window.Telegram?.WebApp?.onEvent?.('activated', handleFocus);
+        } catch {}
+
+        return () => {
+            document.removeEventListener('visibilitychange', handleVisibility);
+            window.removeEventListener('focus', handleFocus);
+            try {
+                window.Telegram?.WebApp?.offEvent?.('activated', handleFocus);
+            } catch {}
+        };
     }, [fetchFavorites]);
 
     return (
