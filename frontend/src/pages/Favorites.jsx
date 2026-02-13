@@ -1,5 +1,5 @@
 
-import React, { useState, useEffect, useCallback, useRef } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import api from '../lib/api';
 import ProductCard from '../components/ProductCard';
@@ -10,14 +10,8 @@ const Favorites = () => {
     const location = useLocation();
     const [posts, setPosts] = useState([]);
     const [loading, setLoading] = useState(true);
-    const lastFetchRef = useRef(0);
 
     const fetchFavorites = useCallback(async (showLoading = true) => {
-        // Throttle: don't re-fetch if last fetch was less than 2 seconds ago
-        const now = Date.now();
-        if (now - lastFetchRef.current < 2000) return;
-        lastFetchRef.current = now;
-
         if (showLoading) setLoading(true);
         try {
             const response = await api.get('/posts/favorites');
@@ -29,35 +23,15 @@ const Favorites = () => {
         }
     }, []);
 
-    // Re-fetch every time the user navigates to this page
+    // Fetch on mount and on navigation
     useEffect(() => {
         fetchFavorites();
     }, [location.key, fetchFavorites]);
 
-    // Re-fetch when user returns to the app (covers bot interactions, tab switches, etc.)
+    // Poll every 10 seconds to pick up changes from bot or other sources
     useEffect(() => {
-        const handleVisibility = () => {
-            if (document.visibilityState === 'visible') {
-                fetchFavorites(false);
-            }
-        };
-        const handleFocus = () => fetchFavorites(false);
-
-        document.addEventListener('visibilitychange', handleVisibility);
-        window.addEventListener('focus', handleFocus);
-
-        // Telegram WebApp activated event (newer Telegram clients)
-        try {
-            window.Telegram?.WebApp?.onEvent?.('activated', handleFocus);
-        } catch {}
-
-        return () => {
-            document.removeEventListener('visibilitychange', handleVisibility);
-            window.removeEventListener('focus', handleFocus);
-            try {
-                window.Telegram?.WebApp?.offEvent?.('activated', handleFocus);
-            } catch {}
-        };
+        const interval = setInterval(() => fetchFavorites(false), 10000);
+        return () => clearInterval(interval);
     }, [fetchFavorites]);
 
     return (

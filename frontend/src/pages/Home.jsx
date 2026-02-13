@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useState, useCallback, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import api from '../lib/api';
 import ProductCard from '../components/ProductCard';
@@ -27,11 +27,6 @@ const Home = () => {
         return () => clearTimeout(handler);
     }, [searchQuery]);
 
-    // Fetch Data on Change
-    useEffect(() => {
-        fetchData();
-    }, [selectedCategory, debouncedSearch, priceRange.min, priceRange.max, dateFilter]);
-
     const getDateFrom = () => {
         const now = new Date();
         if (dateFilter === 'today') {
@@ -47,8 +42,10 @@ const Home = () => {
         return null;
     };
 
-    const fetchData = async () => {
-        setLoading(true);
+    const paramsRef = useRef({});
+
+    const fetchData = useCallback(async (showLoading = true) => {
+        if (showLoading) setLoading(true);
         try {
             // Build params
             const params = {};
@@ -58,6 +55,7 @@ const Home = () => {
             if (priceRange.max) params.max_price = priceRange.max;
             const df = getDateFrom();
             if (df) params.date_from = df;
+            paramsRef.current = params;
 
             // Fetch Categories only once if empty
             if (categories.length === 0) {
@@ -72,7 +70,18 @@ const Home = () => {
         } finally {
             setLoading(false);
         }
-    };
+    }, [selectedCategory, debouncedSearch, priceRange.min, priceRange.max, dateFilter]);
+
+    // Fetch data on filter/search changes
+    useEffect(() => {
+        fetchData();
+    }, [fetchData]);
+
+    // Poll every 10 seconds to keep favorite hearts and data in sync
+    useEffect(() => {
+        const interval = setInterval(() => fetchData(false), 10000);
+        return () => clearInterval(interval);
+    }, [fetchData]);
 
     return (
         <div className="p-4 max-w-lg mx-auto">
