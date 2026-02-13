@@ -77,6 +77,32 @@ const Home = () => {
         fetchData();
     }, [fetchData]);
 
+    // Re-fetch when user switches back to the app (e.g. after using the bot)
+    useEffect(() => {
+        const onVisibility = () => {
+            if (document.visibilityState === 'visible') {
+                fetchData(false);
+            }
+        };
+        const onFocus = () => fetchData(false);
+
+        document.addEventListener('visibilitychange', onVisibility);
+        window.addEventListener('focus', onFocus);
+        window.addEventListener('pageshow', () => fetchData(false));
+
+        try {
+            window.Telegram?.WebApp?.onEvent?.('activated', onFocus);
+        } catch {}
+
+        return () => {
+            document.removeEventListener('visibilitychange', onVisibility);
+            window.removeEventListener('focus', onFocus);
+            try {
+                window.Telegram?.WebApp?.offEvent?.('activated', onFocus);
+            } catch {}
+        };
+    }, [fetchData]);
+
     const handleRefresh = () => {
         setRefreshing(true);
         fetchData(false);

@@ -1,5 +1,5 @@
 
-import React, { useState, useEffect, useCallback, useRef } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import api from '../lib/api';
 import ProductCard from '../components/ProductCard';
@@ -11,92 +11,54 @@ const Favorites = () => {
     const [posts, setPosts] = useState([]);
     const [loading, setLoading] = useState(true);
     const [refreshing, setRefreshing] = useState(false);
-    const [debugLog, setDebugLog] = useState([]);
 
-    const addLog = useCallback((msg) => {
-        setDebugLog(prev => [...prev.slice(-9), `${new Date().toLocaleTimeString()}: ${msg}`]);
-    }, []);
-
-    const fetchFavorites = useCallback(async (showLoading = true, source = 'unknown') => {
-        addLog(`Fetching... (${source})`);
+    const fetchFavorites = useCallback(async (showLoading = true) => {
         if (showLoading) setLoading(true);
         try {
             const response = await api.get('/posts/favorites');
             setPosts(response.data);
-            addLog(`Got ${response.data.length} items`);
         } catch (error) {
             console.error("Failed to fetch favorites", error);
-            addLog(`Error: ${error.message}`);
         } finally {
             setLoading(false);
             setRefreshing(false);
         }
-    }, [addLog]);
+    }, []);
 
     // Fetch on mount and on navigation
     useEffect(() => {
-        fetchFavorites(true, 'mount/nav');
+        fetchFavorites();
     }, [location.key, fetchFavorites]);
 
-    // Debug: Listen to ALL possible events
+    // Re-fetch when user switches back to the app (e.g. after using the bot)
     useEffect(() => {
         const onVisibility = () => {
-            addLog(`visibilitychange: ${document.visibilityState}`);
             if (document.visibilityState === 'visible') {
-                fetchFavorites(false, 'visibilitychange');
+                fetchFavorites(false);
             }
         };
-        const onFocus = () => {
-            addLog('window.focus fired');
-            fetchFavorites(false, 'focus');
-        };
-        const onPageShow = (e) => {
-            addLog(`pageshow (persisted=${e.persisted})`);
-            fetchFavorites(false, 'pageshow');
-        };
-        const onResume = () => {
-            addLog('resume fired');
-            fetchFavorites(false, 'resume');
-        };
+        const onFocus = () => fetchFavorites(false);
 
         document.addEventListener('visibilitychange', onVisibility);
         window.addEventListener('focus', onFocus);
-        window.addEventListener('pageshow', onPageShow);
-        document.addEventListener('resume', onResume);
+        window.addEventListener('pageshow', () => fetchFavorites(false));
 
-        // Telegram WebApp events
         try {
-            const tg = window.Telegram?.WebApp;
-            if (tg?.onEvent) {
-                const onActivated = () => {
-                    addLog('TG activated fired');
-                    fetchFavorites(false, 'tg-activated');
-                };
-                const onViewport = () => {
-                    addLog('TG viewportChanged fired');
-                };
-                tg.onEvent('activated', onActivated);
-                tg.onEvent('viewportChanged', onViewport);
-                addLog(`TG WebApp v${tg.version || '?'} detected`);
-            } else {
-                addLog('No TG WebApp.onEvent');
-            }
-        } catch (e) {
-            addLog(`TG event error: ${e.message}`);
-        }
+            window.Telegram?.WebApp?.onEvent?.('activated', onFocus);
+        } catch {}
 
         return () => {
             document.removeEventListener('visibilitychange', onVisibility);
             window.removeEventListener('focus', onFocus);
-            window.removeEventListener('pageshow', onPageShow);
-            document.removeEventListener('resume', onResume);
+            try {
+                window.Telegram?.WebApp?.offEvent?.('activated', onFocus);
+            } catch {}
         };
-    }, [fetchFavorites, addLog]);
+    }, [fetchFavorites]);
 
     const handleRefresh = () => {
-        addLog('Refresh button tapped');
         setRefreshing(true);
-        fetchFavorites(false, 'button');
+        fetchFavorites(false);
     };
 
     return (
@@ -112,18 +74,6 @@ const Favorites = () => {
                 <button onClick={handleRefresh} disabled={refreshing} className="p-2 rounded-full hover:bg-gray-200 dark:hover:bg-zinc-800">
                     <RefreshCw size={20} className={refreshing ? 'animate-spin' : ''} />
                 </button>
-            </div>
-
-            {/* DEBUG PANEL - Remove after debugging */}
-            <div className="mb-4 p-3 bg-yellow-50 dark:bg-yellow-900/30 border border-yellow-300 dark:border-yellow-700 rounded-lg text-xs font-mono">
-                <div className="font-bold mb-1 text-yellow-800 dark:text-yellow-300">Debug Log ({posts.length} favorites):</div>
-                {debugLog.length === 0 ? (
-                    <div className="text-yellow-600">No events yet...</div>
-                ) : (
-                    debugLog.map((log, i) => (
-                        <div key={i} className="text-yellow-700 dark:text-yellow-400">{log}</div>
-                    ))
-                )}
             </div>
 
             {loading ? (
