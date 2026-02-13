@@ -134,7 +134,7 @@ async def _send_approve_notifications(post_id: int, post_data: dict):
         )
         kb = json.dumps({"inline_keyboard": [
             [{"text": "👀 View Listing", "web_app": {"url": f"{web_app_url}/product/{post_id}?t={timestamp}"}}],
-            [{"text": "❤️ Add to Favorites", "callback_data": f"fav_{post_id}"}]
+            [{"text": "🤍 Add to Favorites", "callback_data": f"fav_{post_id}"}]
         ]})
 
         success_count = 0

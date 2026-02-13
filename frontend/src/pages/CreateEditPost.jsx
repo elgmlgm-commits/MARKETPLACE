@@ -217,7 +217,7 @@ const CreateEditPost = () => {
                 </p>
 
                 <p className="text-sm text-gray-500">
-                    Please close this window and open the <b>"Ethio Mart"</b> bot in Telegram.
+                    Please close this window and open the <b>"Shoptera"</b> bot in Telegram.
                 </p>
             </div>
         );

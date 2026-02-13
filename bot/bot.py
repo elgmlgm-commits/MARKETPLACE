@@ -61,7 +61,7 @@ async def start(update: Update, context: ContextTypes.DEFAULT_TYPE):
     
     caption = (
         f"Hello {user.first_name}!\n\n"
-        "<b>Welcome to the Marketplace!</b> 🚀\n"
+        "<b>Welcome to Shoptera!</b> 🚀\n"
         "Buy and Sell items easily right here.\n\n"
         "👇 <b>Choose an option below:</b>"
     )
@@ -597,8 +597,38 @@ async def favorite_action(update: Update, context: ContextTypes.DEFAULT_TYPE):
                     result = await resp.json()
                     if result.get("favorited"):
                         await query.answer("❤️ Added to your favorites!", show_alert=True)
+                        # Update button to red heart
+                        try:
+                            current_kb = query.message.reply_markup.inline_keyboard
+                            new_kb = []
+                            for row in current_kb:
+                                new_row = []
+                                for btn in row:
+                                    if btn.callback_data and btn.callback_data.startswith("fav_"):
+                                        new_row.append(InlineKeyboardButton("❤️ In Favorites", callback_data=btn.callback_data))
+                                    else:
+                                        new_row.append(btn)
+                                new_kb.append(new_row)
+                            await query.edit_message_reply_markup(reply_markup=InlineKeyboardMarkup(new_kb))
+                        except Exception:
+                            pass
                     else:
-                        await query.answer("💔 Removed from favorites.", show_alert=True)
+                        await query.answer("Removed from favorites.", show_alert=True)
+                        # Update button back to white heart
+                        try:
+                            current_kb = query.message.reply_markup.inline_keyboard
+                            new_kb = []
+                            for row in current_kb:
+                                new_row = []
+                                for btn in row:
+                                    if btn.callback_data and btn.callback_data.startswith("fav_"):
+                                        new_row.append(InlineKeyboardButton("🤍 Add to Favorites", callback_data=btn.callback_data))
+                                    else:
+                                        new_row.append(btn)
+                                new_kb.append(new_row)
+                            await query.edit_message_reply_markup(reply_markup=InlineKeyboardMarkup(new_kb))
+                        except Exception:
+                            pass
                 elif resp.status == 404:
                     await query.answer("User not found. Send /start first.", show_alert=True)
                 else:

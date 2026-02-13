@@ -7,7 +7,7 @@ from .config import settings
 # Create DB tables
 Base.metadata.create_all(bind=engine)
 
-app = FastAPI(title="Marketplace API")
+app = FastAPI(title="Shoptera API")
 
 # CORS
 origins = [
