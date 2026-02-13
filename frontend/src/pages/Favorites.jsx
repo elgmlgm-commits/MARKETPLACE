@@ -3,13 +3,14 @@ import React, { useState, useEffect, useCallback } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import api from '../lib/api';
 import ProductCard from '../components/ProductCard';
-import { ArrowLeft, Heart } from 'lucide-react';
+import { ArrowLeft, Heart, RefreshCw } from 'lucide-react';
 
 const Favorites = () => {
     const navigate = useNavigate();
     const location = useLocation();
     const [posts, setPosts] = useState([]);
     const [loading, setLoading] = useState(true);
+    const [refreshing, setRefreshing] = useState(false);
 
     const fetchFavorites = useCallback(async (showLoading = true) => {
         if (showLoading) setLoading(true);
@@ -20,6 +21,7 @@ const Favorites = () => {
             console.error("Failed to fetch favorites", error);
         } finally {
             setLoading(false);
+            setRefreshing(false);
         }
     }, []);
 
@@ -28,11 +30,10 @@ const Favorites = () => {
         fetchFavorites();
     }, [location.key, fetchFavorites]);
 
-    // Poll every 10 seconds to pick up changes from bot or other sources
-    useEffect(() => {
-        const interval = setInterval(() => fetchFavorites(false), 10000);
-        return () => clearInterval(interval);
-    }, [fetchFavorites]);
+    const handleRefresh = () => {
+        setRefreshing(true);
+        fetchFavorites(false);
+    };
 
     return (
         <div className="pb-20 pt-4 px-4 min-h-screen bg-gray-50 dark:bg-zinc-900 text-gray-900 dark:text-white">
@@ -40,10 +41,13 @@ const Favorites = () => {
                 <button onClick={() => navigate(-1)} className="p-2 -ml-2 rounded-full hover:bg-gray-200 dark:hover:bg-zinc-800">
                     <ArrowLeft size={24} />
                 </button>
-                <h1 className="text-2xl font-bold flex items-center gap-2">
+                <h1 className="text-2xl font-bold flex items-center gap-2 flex-1">
                     <Heart className="text-red-500 fill-current" />
                     My Favorites
                 </h1>
+                <button onClick={handleRefresh} disabled={refreshing} className="p-2 rounded-full hover:bg-gray-200 dark:hover:bg-zinc-800">
+                    <RefreshCw size={20} className={refreshing ? 'animate-spin' : ''} />
+                </button>
             </div>
 
             {loading ? (

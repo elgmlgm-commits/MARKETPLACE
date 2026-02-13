@@ -1,9 +1,9 @@
-import React, { useEffect, useState, useCallback, useRef } from 'react';
+import React, { useEffect, useState, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import api from '../lib/api';
 import ProductCard from '../components/ProductCard';
 
-import { Search, SlidersHorizontal, X } from 'lucide-react';
+import { Search, SlidersHorizontal, X, RefreshCw } from 'lucide-react';
 
 const Home = () => {
     const navigate = useNavigate();
@@ -42,7 +42,7 @@ const Home = () => {
         return null;
     };
 
-    const paramsRef = useRef({});
+    const [refreshing, setRefreshing] = useState(false);
 
     const fetchData = useCallback(async (showLoading = true) => {
         if (showLoading) setLoading(true);
@@ -55,7 +55,6 @@ const Home = () => {
             if (priceRange.max) params.max_price = priceRange.max;
             const df = getDateFrom();
             if (df) params.date_from = df;
-            paramsRef.current = params;
 
             // Fetch Categories only once if empty
             if (categories.length === 0) {
@@ -69,6 +68,7 @@ const Home = () => {
             console.error("Error fetching data", error);
         } finally {
             setLoading(false);
+            setRefreshing(false);
         }
     }, [selectedCategory, debouncedSearch, priceRange.min, priceRange.max, dateFilter]);
 
@@ -77,16 +77,19 @@ const Home = () => {
         fetchData();
     }, [fetchData]);
 
-    // Poll every 10 seconds to keep favorite hearts and data in sync
-    useEffect(() => {
-        const interval = setInterval(() => fetchData(false), 10000);
-        return () => clearInterval(interval);
-    }, [fetchData]);
+    const handleRefresh = () => {
+        setRefreshing(true);
+        fetchData(false);
+    };
 
     return (
         <div className="p-4 max-w-lg mx-auto">
-            <header className="sticky top-0 z-50 mb-4 flex items-center justify-center bg-white/90 dark:bg-black/90 backdrop-blur-md py-3 -mx-4 shadow-sm border-b dark:border-zinc-800 transition-all">
+            <header className="sticky top-0 z-50 mb-4 flex items-center justify-between bg-white/90 dark:bg-black/90 backdrop-blur-md py-3 -mx-4 px-4 shadow-sm border-b dark:border-zinc-800 transition-all">
+                <div className="w-8" />
                 <img src="/logo.jpeg" alt="Shoptera Logo" className="h-12 w-auto" />
+                <button onClick={handleRefresh} disabled={refreshing} className="p-2 rounded-full hover:bg-gray-200 dark:hover:bg-zinc-800">
+                    <RefreshCw size={18} className={refreshing ? 'animate-spin' : ''} />
+                </button>
             </header>
 
             {/* Search Bar */}
