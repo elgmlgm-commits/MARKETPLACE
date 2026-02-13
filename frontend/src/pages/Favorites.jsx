@@ -28,6 +28,17 @@ const Favorites = () => {
         fetchFavorites();
     }, [location.key, fetchFavorites]);
 
+    // Re-fetch when user switches back to the app (e.g. after using the bot)
+    useEffect(() => {
+        const handleVisibility = () => {
+            if (document.visibilityState === 'visible') {
+                fetchFavorites();
+            }
+        };
+        document.addEventListener('visibilitychange', handleVisibility);
+        return () => document.removeEventListener('visibilitychange', handleVisibility);
+    }, [fetchFavorites]);
+
     return (
         <div className="pb-20 pt-4 px-4 min-h-screen bg-gray-50 dark:bg-zinc-900 text-gray-900 dark:text-white">
             <div className="flex items-center gap-3 mb-6">
