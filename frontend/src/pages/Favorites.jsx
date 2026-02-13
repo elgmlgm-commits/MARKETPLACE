@@ -1,29 +1,32 @@
 
-import React, { useState, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
+import React, { useState, useEffect, useCallback } from 'react';
+import { useNavigate, useLocation } from 'react-router-dom';
 import api from '../lib/api';
 import ProductCard from '../components/ProductCard';
 import { ArrowLeft, Heart } from 'lucide-react';
 
 const Favorites = () => {
     const navigate = useNavigate();
+    const location = useLocation();
     const [posts, setPosts] = useState([]);
     const [loading, setLoading] = useState(true);
 
-    useEffect(() => {
-        const fetchFavorites = async () => {
-            try {
-                const response = await api.get('/posts/favorites');
-                setPosts(response.data);
-            } catch (error) {
-                console.error("Failed to fetch favorites", error);
-            } finally {
-                setLoading(false);
-            }
-        };
-
-        fetchFavorites();
+    const fetchFavorites = useCallback(async () => {
+        setLoading(true);
+        try {
+            const response = await api.get('/posts/favorites');
+            setPosts(response.data);
+        } catch (error) {
+            console.error("Failed to fetch favorites", error);
+        } finally {
+            setLoading(false);
+        }
     }, []);
+
+    // Re-fetch every time the user navigates to this page
+    useEffect(() => {
+        fetchFavorites();
+    }, [location.key, fetchFavorites]);
 
     return (
         <div className="pb-20 pt-4 px-4 min-h-screen bg-gray-50 dark:bg-zinc-900 text-gray-900 dark:text-white">
