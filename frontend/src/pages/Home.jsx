@@ -252,82 +252,83 @@ const Home = () => {
                     )}
                 </div>
 
-                {/* Category Grid (collapsible) */}
-                {showCategories && (
+                {/* Category Grid or Subcategory view */}
+                {showCategories && !expandedGroup && (
                     <div className="mt-3 bg-gray-50 dark:bg-zinc-900 rounded-2xl border border-gray-100 dark:border-zinc-800 overflow-hidden">
                         <div className="grid grid-cols-4 gap-px bg-gray-100 dark:bg-zinc-800">
                             {groupedCategories.map(cat => {
-                                const isExpanded = expandedGroup === cat.id;
                                 const isSelected = selectedCategory === cat.id;
                                 const hasChildSelected = cat.children?.some(c => c.id === selectedCategory);
 
                                 return (
-                                    <React.Fragment key={cat.id}>
-                                        <button
-                                            onClick={() => handleCategoryClick(cat)}
-                                            className={`flex flex-col items-center justify-center py-3 px-1 transition-colors ${
-                                                isSelected || isExpanded || hasChildSelected
-                                                    ? 'bg-blue-50 dark:bg-blue-900/30'
-                                                    : 'bg-white dark:bg-zinc-900 hover:bg-gray-50 dark:hover:bg-zinc-800'
-                                            }`}
-                                        >
-                                            <span className="text-2xl mb-1">{cat.emoji || '📁'}</span>
-                                            <span className={`text-[11px] leading-tight text-center font-medium ${
-                                                isSelected || isExpanded || hasChildSelected
-                                                    ? 'text-blue-700 dark:text-blue-300'
-                                                    : 'text-gray-600 dark:text-gray-400'
-                                            }`}>
-                                                {cat.name}
-                                            </span>
-                                            {cat.children?.length > 0 && (
-                                                <ChevronDown size={10} className={`mt-0.5 text-gray-400 transition-transform ${isExpanded ? 'rotate-180' : ''}`} />
-                                            )}
-                                        </button>
-                                    </React.Fragment>
+                                    <button
+                                        key={cat.id}
+                                        onClick={() => handleCategoryClick(cat)}
+                                        className={`flex flex-col items-center justify-center py-3 px-1 transition-colors ${
+                                            isSelected || hasChildSelected
+                                                ? 'bg-blue-50 dark:bg-blue-900/30'
+                                                : 'bg-white dark:bg-zinc-900 hover:bg-gray-50 dark:hover:bg-zinc-800'
+                                        }`}
+                                    >
+                                        <span className="text-2xl mb-1">{cat.emoji || '📁'}</span>
+                                        <span className={`text-[11px] leading-tight text-center font-medium ${
+                                            isSelected || hasChildSelected
+                                                ? 'text-blue-700 dark:text-blue-300'
+                                                : 'text-gray-600 dark:text-gray-400'
+                                        }`}>
+                                            {cat.name}
+                                        </span>
+                                    </button>
                                 );
                             })}
                         </div>
-
-                        {/* Expanded subcategories */}
-                        {expandedGroup && (() => {
-                            const parent = groupedCategories.find(c => c.id === expandedGroup);
-                            if (!parent?.children?.length) return null;
-                            return (
-                                <div className="border-t border-gray-100 dark:border-zinc-800 bg-white dark:bg-zinc-900 px-3 py-2">
-                                    <div className="flex items-center gap-2 mb-2">
-                                        <span className="text-lg">{parent.emoji}</span>
-                                        <span className="text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wide">{parent.name}</span>
-                                    </div>
-                                    <div className="flex flex-wrap gap-2">
-                                        <button
-                                            onClick={() => { setSelectedCategory(expandedGroup); setShowCategories(false); }}
-                                            className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-colors ${
-                                                selectedCategory === expandedGroup
-                                                    ? 'bg-blue-600 text-white'
-                                                    : 'bg-gray-100 dark:bg-zinc-800 text-gray-600 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-zinc-700'
-                                            }`}
-                                        >
-                                            All
-                                        </button>
-                                        {parent.children.map(child => (
-                                            <button
-                                                key={child.id}
-                                                onClick={() => handleSubcategoryClick(child.id)}
-                                                className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-colors ${
-                                                    selectedCategory === child.id
-                                                        ? 'bg-blue-600 text-white'
-                                                        : 'bg-gray-100 dark:bg-zinc-800 text-gray-600 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-zinc-700'
-                                                }`}
-                                            >
-                                                {child.name}
-                                            </button>
-                                        ))}
-                                    </div>
-                                </div>
-                            );
-                        })()}
                     </div>
                 )}
+
+                {/* Subcategory view (replaces grid when parent is tapped) */}
+                {expandedGroup && (() => {
+                    const parent = groupedCategories.find(c => c.id === expandedGroup);
+                    if (!parent?.children?.length) return null;
+                    return (
+                        <div className="mt-3 bg-white dark:bg-zinc-900 rounded-2xl border border-gray-100 dark:border-zinc-800 px-3 py-3">
+                            <div className="flex items-center gap-2 mb-2.5">
+                                <button
+                                    onClick={() => setExpandedGroup(null)}
+                                    className="p-1 rounded-full hover:bg-gray-100 dark:hover:bg-zinc-800"
+                                >
+                                    <ChevronRight size={16} className="rotate-180 text-gray-500" />
+                                </button>
+                                <span className="text-lg">{parent.emoji}</span>
+                                <span className="text-sm font-semibold text-gray-700 dark:text-gray-300">{parent.name}</span>
+                            </div>
+                            <div className="flex flex-wrap gap-2">
+                                <button
+                                    onClick={() => { setSelectedCategory(expandedGroup); setShowCategories(false); setExpandedGroup(null); }}
+                                    className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-colors ${
+                                        selectedCategory === expandedGroup
+                                            ? 'bg-blue-600 text-white'
+                                            : 'bg-gray-100 dark:bg-zinc-800 text-gray-600 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-zinc-700'
+                                    }`}
+                                >
+                                    All {parent.name}
+                                </button>
+                                {parent.children.map(child => (
+                                    <button
+                                        key={child.id}
+                                        onClick={() => { handleSubcategoryClick(child.id); setExpandedGroup(null); }}
+                                        className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-colors ${
+                                            selectedCategory === child.id
+                                                ? 'bg-blue-600 text-white'
+                                                : 'bg-gray-100 dark:bg-zinc-800 text-gray-600 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-zinc-700'
+                                        }`}
+                                    >
+                                        {child.name}
+                                    </button>
+                                ))}
+                            </div>
+                        </div>
+                    );
+                })()}
             </div>
 
             {/* Product Grid */}
