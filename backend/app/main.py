@@ -132,8 +132,25 @@ def seed_db():
                     child.parent_id = parent.id
             db.commit()
 
+    # Deactivate categories not in the new list
+    all_names = set()
+    for parent_key, children in grouped.items():
+        all_names.add(parent_key.split("|")[0])
+        all_names.update(children)
+
+    deactivated = []
+    for cat in db.query(models.Category).all():
+        if cat.name not in all_names:
+            if cat.active:
+                cat.active = False
+                deactivated.append(cat.name)
+        else:
+            if not cat.active:
+                cat.active = True
+    db.commit()
+
     db.close()
-    return {"message": "Seeding complete", "added": added}
+    return {"message": "Seeding complete", "added": added, "deactivated": deactivated}
 
 @app.get("/migrate_categories")
 def migrate_categories():
