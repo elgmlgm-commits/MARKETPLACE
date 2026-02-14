@@ -19,6 +19,10 @@ function DeepLinkHandler() {
     if (window.Telegram?.WebApp) {
       window.Telegram.WebApp.ready();
       window.Telegram.WebApp.expand();
+      // Request full screen on newer Telegram clients (v8.0+)
+      try { window.Telegram.WebApp.requestFullscreen?.(); } catch {}
+      // Disable vertical swipe to close so users can scroll freely
+      try { window.Telegram.WebApp.disableVerticalSwipes?.(); } catch {}
 
       // Get the start parameter from Telegram
       const startParam = window.Telegram.WebApp.initDataUnsafe?.start_param;
