@@ -45,47 +45,56 @@ def seed_db():
 
     # Grouped categories: { "Parent (emoji)": ["Child1", "Child2", ...] }
     grouped = {
-        "Home & Garden|🏠": [
-            "Furniture", "Home Decor", "Appliances", "Kitchen & Dining",
-            "Garden & Outdoor", "Tools & Home Improvement",
+        "Phones & Tablets|📱": [
+            "Mobile Phones", "Tablets", "Phone Accessories", "Chargers & Cables",
+        ],
+        "Electronics|💻": [
+            "Laptops", "Desktops", "TVs & Monitors", "Speakers & Headphones",
+            "Cameras", "Game Consoles", "Printers",
         ],
         "Vehicles|🚗": [
-            "Cars", "Motorcycles", "Trucks", "Boats",
-            "RVs & Campers", "Vehicle Parts & Accessories",
+            "Cars", "Motorcycles", "Bajaj & Tuk-Tuk", "Spare Parts",
         ],
-        "Electronics|📱": [
-            "Mobile Phones", "Computers & Laptops", "Tablets", "TVs",
-            "Audio Equipment", "Cameras", "Video Games & Consoles",
-        ],
-        "Clothing & Accessories|👕": [
+        "Clothing|👕": [
             "Men's Clothing", "Women's Clothing", "Kids' Clothing",
-            "Shoes", "Bags & Luggage", "Jewelry & Watches",
+            "Shoes", "Traditional Clothing",
         ],
-        "Family|🍼": [
-            "Baby & Kids Items", "Toys & Games", "Strollers & Car Seats",
+        "Beauty & Health|💄": [
+            "Cosmetics & Makeup", "Skincare", "Perfumes", "Hair Products",
+            "Health Supplements",
         ],
-        "Entertainment|🎮": [
-            "Books", "Movies & Music", "Musical Instruments",
+        "Home & Furniture|🏠": [
+            "Sofas & Chairs", "Beds & Mattresses", "Tables & Desks",
+            "Kitchen Items", "Home Appliances", "Curtains & Decor",
         ],
-        "Sports & Outdoors|🏋️": [
-            "Exercise Equipment", "Bicycles", "Camping Gear", "Sports Equipment",
+        "Baby & Kids|🍼": [
+            "Baby Clothes", "Toys", "Strollers", "Diapers & Feeding",
         ],
-        "Pet Supplies|🐶": [
-            "Pet Food", "Pet Accessories", "Aquariums",
+        "Property|🏘️": [
+            "Apartments for Rent", "Houses for Rent", "Rooms for Rent",
+            "Houses for Sale", "Land for Sale", "Office Space",
         ],
-        "Property Rentals|🏢": [
-            "Apartments for Rent", "Houses for Rent", "Rooms for Rent", "Office Space",
-        ],
-        "Property for Sale|🏘️": [
-            "Houses for Sale", "Land for Sale", "Commercial Property",
+        "Jobs|💼": [
+            "Full-Time", "Part-Time", "Freelance", "Internship",
         ],
         "Services|🧰": [
-            "Home Services", "Auto Services", "Beauty Services",
-            "Event Services", "Freelance Services",
+            "Plumbing", "Electrical", "Cleaning", "Tutoring",
+            "Delivery", "Beauty Services",
+        ],
+        "Food & Grocery|🛒": [
+            "Homemade Food", "Spices & Coffee", "Fruits & Vegetables",
+            "Baked Goods",
+        ],
+        "Sports & Fitness|⚽": [
+            "Gym Equipment", "Sportswear", "Bicycles", "Football Gear",
+        ],
+        "Books & Stationery|📚": [
+            "Textbooks", "Novels", "Office Supplies", "Art Supplies",
+        ],
+        "Jewelry & Watches|💍": [
+            "Gold & Silver", "Fashion Jewelry", "Watches",
         ],
         "Free Stuff|🆓": [],
-        "Fashion|👗": [],
-        "Jobs|💼": [],
         "Other|📦": [],
     }
 
