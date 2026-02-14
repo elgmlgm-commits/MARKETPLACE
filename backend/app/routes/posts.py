@@ -562,8 +562,10 @@ def delete_post(
              
         crud.delete_post(db, post_id)
         return {"message": "Post deleted"}
+    except HTTPException:
+        raise
     except Exception as e:
-         raise HTTPException(status_code=401, detail=str(e))
+         raise HTTPException(status_code=500, detail=str(e))
 
 @router.get("/user/{telegram_id}", response_model=List[schemas.Post])
 def get_user_posts(

@@ -1,5 +1,5 @@
 from sqlalchemy import Column, Integer, String, Text, Boolean, ForeignKey, DateTime, Float, JSON
-from sqlalchemy.orm import relationship
+from sqlalchemy.orm import relationship, backref
 from sqlalchemy.sql import func
 from .database import Base
 
@@ -43,13 +43,13 @@ class Post(Base):
 
     seller = relationship("User", backref="posts")
     category = relationship("Category", backref="posts")
-    payment = relationship("Payment", back_populates="post", uselist=False)
+    payment = relationship("Payment", back_populates="post", uselist=False, cascade="all, delete-orphan")
 
 class Payment(Base):
     __tablename__ = "payments"
     
     id = Column(Integer, primary_key=True, index=True)
-    post_id = Column(Integer, ForeignKey("posts.id"))
+    post_id = Column(Integer, ForeignKey("posts.id", ondelete="CASCADE"))
     screenshot_file_id = Column(String) # Telegram File ID
     verified_by_admin_id = Column(Integer, ForeignKey("users.id"), nullable=True)
     verified_at = Column(DateTime(timezone=True), nullable=True)
@@ -60,11 +60,11 @@ class Favorite(Base):
     __tablename__ = "favorites"
     
     user_id = Column(Integer, ForeignKey("users.id"), primary_key=True)
-    post_id = Column(Integer, ForeignKey("posts.id"), primary_key=True)
+    post_id = Column(Integer, ForeignKey("posts.id", ondelete="CASCADE"), primary_key=True)
     created_at = Column(DateTime(timezone=True), server_default=func.now())
 
     user = relationship("User", backref="favorites")
-    post = relationship("Post", backref="favorited_by")
+    post = relationship("Post", backref=backref("favorited_by", cascade="all, delete-orphan"))
 
 class PostView(Base):
     __tablename__ = "post_views"

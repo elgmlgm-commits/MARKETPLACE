@@ -61,6 +61,12 @@ const Favorites = () => {
         fetchFavorites(false);
     };
 
+    const handleFavoriteToggle = (postId, isFavorited) => {
+        if (!isFavorited) {
+            setPosts(prev => prev.filter(p => p.id !== postId));
+        }
+    };
+
     return (
         <div className="pb-20 pt-4 px-4 min-h-screen bg-gray-50 dark:bg-zinc-900 text-gray-900 dark:text-white">
             <div className="flex items-center gap-3 mb-6">
@@ -91,7 +97,7 @@ const Favorites = () => {
             ) : (
                 <div className="grid grid-cols-2 gap-4">
                     {posts.map(post => (
-                        <ProductCard key={post.id} post={post} />
+                        <ProductCard key={post.id} post={post} onFavoriteToggle={handleFavoriteToggle} />
                     ))}
                 </div>
             )}

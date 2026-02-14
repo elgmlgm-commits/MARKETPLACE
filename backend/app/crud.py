@@ -192,6 +192,11 @@ def deactivate_post(db: Session, post_id: int):
 def delete_post(db: Session, post_id: int):
     post = get_post(db, post_id)
     if post:
+        # Delete related records first (handles DBs without CASCADE)
+        db.query(models.Favorite).filter(models.Favorite.post_id == post_id).delete()
+        db.query(models.PostView).filter(models.PostView.post_id == post_id).delete()
+        if post.payment:
+            db.delete(post.payment)
         db.delete(post)
         db.commit()
         return True

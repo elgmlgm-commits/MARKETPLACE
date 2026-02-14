@@ -1,9 +1,9 @@
 import { Link } from 'react-router-dom';
 import { Heart } from 'lucide-react';
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import api from '../lib/api';
 
-const ProductCard = ({ post }) => {
+const ProductCard = ({ post, onFavoriteToggle }) => {
     const BACKEND_URL = "https://marketplace-90bl.onrender.com";
     let imageUrl = post.images && post.images.length > 0 ? post.images[0] : null;
 
@@ -18,12 +18,18 @@ const ProductCard = ({ post }) => {
 
     const [liked, setLiked] = useState(post.is_favorited || false);
 
+    // Sync liked state when server data changes (e.g. after re-fetch)
+    useEffect(() => {
+        setLiked(post.is_favorited || false);
+    }, [post.is_favorited]);
+
     const toggleLike = async (e) => {
         e.preventDefault();
         e.stopPropagation();
         setLiked(!liked);
         try {
             await api.post(`/posts/${post.id}/favorite`);
+            if (onFavoriteToggle) onFavoriteToggle(post.id, !liked);
         } catch (err) {
             console.error("Fav error", err);
             setLiked(!liked); // revert

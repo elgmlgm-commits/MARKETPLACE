@@ -6,6 +6,7 @@ import Admin from './pages/Admin';
 import CreateEditPost from './pages/CreateEditPost';
 import MyListings from './pages/MyListings';
 import Favorites from './pages/Favorites';
+import About from './pages/About';
 import BottomNav from './components/BottomNav';
 
 // Component to handle deep linking from Telegram Mini App
@@ -72,6 +73,7 @@ function AppContent() {
         <Route path="/edit/:id" element={<CreateEditPost />} />
         <Route path="/mine" element={<MyListings />} />
         <Route path="/favorites" element={<Favorites />} />
+        <Route path="/about" element={<About />} />
         <Route path="/admin" element={<Admin />} />
       </Routes>
       <BottomNav />
