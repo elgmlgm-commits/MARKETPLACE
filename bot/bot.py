@@ -595,9 +595,10 @@ async def favorite_action(update: Update, context: ContextTypes.DEFAULT_TYPE):
             ) as resp:
                 if resp.status == 200:
                     result = await resp.json()
+                    web_app_url = os.getenv("FRONTEND_URL", "http://localhost:5173")
                     if result.get("favorited"):
                         await query.answer("❤️ Added to your favorites!", show_alert=True)
-                        # Update button to red heart
+                        # Update button to red heart + add View Favorites button
                         try:
                             current_kb = query.message.reply_markup.inline_keyboard
                             new_kb = []
@@ -609,12 +610,15 @@ async def favorite_action(update: Update, context: ContextTypes.DEFAULT_TYPE):
                                     else:
                                         new_row.append(btn)
                                 new_kb.append(new_row)
+                            # Add "View Favorites" button that opens mini app
+                            if web_app_url.startswith("https"):
+                                new_kb.append([InlineKeyboardButton("📱 View Favorites", web_app=WebAppInfo(url=f"{web_app_url}/favorites"))])
                             await query.edit_message_reply_markup(reply_markup=InlineKeyboardMarkup(new_kb))
                         except Exception:
                             pass
                     else:
                         await query.answer("Removed from favorites.", show_alert=True)
-                        # Update button back to white heart
+                        # Update button back to white heart, remove View Favorites button
                         try:
                             current_kb = query.message.reply_markup.inline_keyboard
                             new_kb = []
@@ -623,9 +627,12 @@ async def favorite_action(update: Update, context: ContextTypes.DEFAULT_TYPE):
                                 for btn in row:
                                     if btn.callback_data and btn.callback_data.startswith("fav_"):
                                         new_row.append(InlineKeyboardButton("🤍 Add to Favorites", callback_data=btn.callback_data))
+                                    elif btn.web_app and "/favorites" in btn.web_app.url:
+                                        continue  # Remove the View Favorites button
                                     else:
                                         new_row.append(btn)
-                                new_kb.append(new_row)
+                                if new_row:
+                                    new_kb.append(new_row)
                             await query.edit_message_reply_markup(reply_markup=InlineKeyboardMarkup(new_kb))
                         except Exception:
                             pass
