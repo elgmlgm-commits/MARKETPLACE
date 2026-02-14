@@ -269,8 +269,8 @@ async def create_post(
     db_post = crud.create_post(db, post, seller_id=seller_id)
 
     # Check if approval is required
-    approval_setting = crud.get_setting(db, "approval_required")
-    if approval_setting and approval_setting.value == "false":
+    approval_required = crud.get_setting(db, "approval_required", "true")
+    if approval_required == "false":
         # Auto-approve the post
         crud.update_post_status(db, db_post.id, "APPROVED")
         db.refresh(db_post)
@@ -457,8 +457,8 @@ def bot_create_post(
     db_post = crud.create_post(db, post, seller_id=user.id)
 
     # Check if approval is required
-    approval_setting = crud.get_setting(db, "approval_required")
-    if approval_setting and approval_setting.value == "false":
+    approval_required = crud.get_setting(db, "approval_required", "true")
+    if approval_required == "false":
         crud.update_post_status(db, db_post.id, "APPROVED")
         db.refresh(db_post)
 

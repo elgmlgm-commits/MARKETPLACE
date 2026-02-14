@@ -131,17 +131,17 @@ def migrate_categories():
     from sqlalchemy import text
     from .database import engine
     results = []
-    with engine.connect() as conn:
-        for col, sql in [
-            ("parent_id", "ALTER TABLE categories ADD COLUMN parent_id INTEGER REFERENCES categories(id)"),
-            ("emoji", "ALTER TABLE categories ADD COLUMN emoji VARCHAR"),
-        ]:
-            try:
+    for col, sql in [
+        ("parent_id", "ALTER TABLE categories ADD COLUMN parent_id INTEGER REFERENCES categories(id)"),
+        ("emoji", "ALTER TABLE categories ADD COLUMN emoji VARCHAR"),
+    ]:
+        try:
+            with engine.connect() as conn:
                 conn.execute(text(sql))
                 conn.commit()
                 results.append(f"Added {col}")
-            except Exception as e:
-                results.append(f"{col}: {e}")
+        except Exception as e:
+            results.append(f"{col}: already exists or error")
     return {"message": "Migration complete", "results": results}
 
 @app.get("/migrate_phone")
