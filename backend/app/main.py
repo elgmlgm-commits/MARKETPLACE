@@ -253,6 +253,16 @@ def debug_schema():
     except Exception as e:
         return {"error": str(e)}
 
+@app.get("/debug_settings")
+def debug_settings():
+    from .database import SessionLocal
+    from . import models
+    db = SessionLocal()
+    settings = db.query(models.Setting).all()
+    result = {s.key: s.value for s in settings}
+    db.close()
+    return result
+
 import httpx
 from fastapi.responses import StreamingResponse
 
