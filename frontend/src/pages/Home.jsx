@@ -1,4 +1,4 @@
-import React, { useEffect, useState, useCallback } from 'react';
+import React, { useEffect, useState, useCallback, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import api from '../lib/api';
 import ProductCard from '../components/ProductCard';
@@ -11,6 +11,14 @@ const Home = () => {
     const [posts, setPosts] = useState([]);
     const [selectedCategory, setSelectedCategory] = useState(null);
     const [loading, setLoading] = useState(true);
+    const [debugLog, setDebugLog] = useState([]);
+    const [showDebug, setShowDebug] = useState(false);
+    const mountTime = useRef(Date.now());
+
+    const addLog = useCallback((msg) => {
+        const elapsed = ((Date.now() - mountTime.current) / 1000).toFixed(1);
+        setDebugLog(prev => [`[${elapsed}s] ${msg}`, ...prev].slice(0, 20));
+    }, []);
 
     // Search & Filter State
     const [searchQuery, setSearchQuery] = useState("");
@@ -46,6 +54,7 @@ const Home = () => {
 
     const fetchData = useCallback(async (showLoading = true) => {
         if (showLoading) setLoading(true);
+        addLog('Fetching posts...');
         try {
             // Build params
             const params = {};
@@ -63,14 +72,17 @@ const Home = () => {
             }
 
             const postRes = await api.get('/posts/', { params });
+            const favCount = postRes.data.filter(p => p.is_favorited).length;
+            addLog(`Got ${postRes.data.length} posts, ${favCount} favorited`);
             setPosts(postRes.data);
         } catch (error) {
             console.error("Error fetching data", error);
+            addLog(`Fetch error: ${error.message}`);
         } finally {
             setLoading(false);
             setRefreshing(false);
         }
-    }, [selectedCategory, debouncedSearch, priceRange.min, priceRange.max, dateFilter]);
+    }, [selectedCategory, debouncedSearch, priceRange.min, priceRange.max, dateFilter, addLog]);
 
     // Fetch data on filter/search changes
     useEffect(() => {
@@ -80,18 +92,22 @@ const Home = () => {
     // Re-fetch when user switches back to the app (e.g. after using the bot)
     useEffect(() => {
         const onVisibility = () => {
+            addLog(`visibilitychange: ${document.visibilityState}`);
             if (document.visibilityState === 'visible') {
                 fetchData(false);
             }
         };
-        const onFocus = () => fetchData(false);
+        const onFocus = () => {
+            addLog('focus event');
+            fetchData(false);
+        };
 
         document.addEventListener('visibilitychange', onVisibility);
         window.addEventListener('focus', onFocus);
-        window.addEventListener('pageshow', () => fetchData(false));
+        window.addEventListener('pageshow', () => { addLog('pageshow'); fetchData(false); });
 
         try {
-            window.Telegram?.WebApp?.onEvent?.('activated', onFocus);
+            window.Telegram?.WebApp?.onEvent?.('activated', () => { addLog('Telegram activated'); fetchData(false); });
         } catch {}
 
         return () => {
@@ -101,7 +117,7 @@ const Home = () => {
                 window.Telegram?.WebApp?.offEvent?.('activated', onFocus);
             } catch {}
         };
-    }, [fetchData]);
+    }, [fetchData, addLog]);
 
     const handleRefresh = () => {
         setRefreshing(true);
@@ -111,12 +127,22 @@ const Home = () => {
     return (
         <div className="p-4 max-w-lg mx-auto">
             <header className="sticky top-0 z-50 mb-4 flex items-center justify-between bg-white/90 dark:bg-black/90 backdrop-blur-md py-3 -mx-4 px-4 shadow-sm border-b dark:border-zinc-800 transition-all">
-                <div className="w-8" />
+                <button onClick={() => setShowDebug(!showDebug)} className="p-1 rounded text-[10px] bg-gray-200 dark:bg-zinc-700 px-2">
+                    DBG
+                </button>
                 <img src="/logo.jpeg" alt="Shoptera Logo" className="h-12 w-auto" />
                 <button onClick={handleRefresh} disabled={refreshing} className="p-2 rounded-full hover:bg-gray-200 dark:hover:bg-zinc-800">
                     <RefreshCw size={18} className={refreshing ? 'animate-spin' : ''} />
                 </button>
             </header>
+
+            {/* Debug Panel */}
+            {showDebug && (
+                <div className="mb-4 p-3 bg-black text-green-400 rounded-xl text-[10px] font-mono max-h-40 overflow-y-auto">
+                    <div className="font-bold mb-1 text-white">Home Event Log ({posts.filter(p => p.is_favorited).length}/{posts.length} favorited)</div>
+                    {debugLog.map((log, i) => <div key={i}>{log}</div>)}
+                </div>
+            )}
 
             {/* Search Bar */}
             <div className="relative">
