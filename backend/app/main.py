@@ -43,8 +43,40 @@ def seed_db():
     from . import models
     db = SessionLocal()
     categories = [
-        "Electronics", "Fashion", "Home & Garden", "Vehicles", 
-        "Real Estate", "Services", "Jobs", "Hobbies", "Other"
+        # Original
+        "Electronics", "Fashion", "Home & Garden", "Vehicles",
+        "Real Estate", "Services", "Jobs", "Hobbies", "Other",
+        # Home & Garden
+        "Furniture", "Home Decor", "Appliances", "Kitchen & Dining",
+        "Garden & Outdoor", "Tools & Home Improvement",
+        # Vehicles
+        "Cars", "Motorcycles", "Trucks", "Boats",
+        "RVs & Campers", "Vehicle Parts & Accessories",
+        # Electronics
+        "Mobile Phones", "Computers & Laptops", "Tablets", "TVs",
+        "Audio Equipment", "Cameras", "Video Games & Consoles",
+        # Clothing & Accessories
+        "Clothing & Accessories", "Men's Clothing", "Women's Clothing",
+        "Kids' Clothing", "Shoes", "Bags & Luggage", "Jewelry & Watches",
+        # Family
+        "Family", "Baby & Kids Items", "Toys & Games", "Strollers & Car Seats",
+        # Entertainment
+        "Entertainment", "Books", "Movies & Music", "Musical Instruments",
+        # Sports & Outdoors
+        "Sports & Outdoors", "Exercise Equipment", "Bicycles",
+        "Camping Gear", "Sports Equipment",
+        # Pet Supplies
+        "Pet Supplies", "Pet Food", "Pet Accessories", "Aquariums",
+        # Property Rentals
+        "Property Rentals", "Apartments for Rent", "Houses for Rent",
+        "Rooms for Rent", "Office Space",
+        # Property for Sale
+        "Property for Sale", "Houses for Sale", "Land for Sale", "Commercial Property",
+        # Services
+        "Home Services", "Auto Services", "Beauty Services",
+        "Event Services", "Freelance Services",
+        # Free Stuff
+        "Free Stuff",
     ]
     added = []
     for cat_name in categories:
@@ -136,6 +168,7 @@ def seed_settings():
         "analytics_enabled": "true",
         "notifications_enabled": "true",
         "payment_required": "true",
+        "approval_required": "true",
     }
     added = []
     for key, value in defaults.items():

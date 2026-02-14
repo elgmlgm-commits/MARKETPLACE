@@ -312,6 +312,19 @@ async def _send_broadcast(message: str, telegram_ids: list):
 
     print(f"Broadcast complete: {success} sent, {failed} failed")
 
+# Admin Delete Post
+@router.delete("/posts/{post_id}")
+def admin_delete_post(
+    post_id: int,
+    user_data: dict = Depends(verify_admin),
+    db: Session = Depends(database.get_db)
+):
+    post = crud.get_post(db, post_id)
+    if not post:
+        raise HTTPException(status_code=404, detail="Post not found")
+    crud.delete_post(db, post_id)
+    return {"message": "Post deleted"}
+
 # Admin Listings (all posts, any status)
 @router.get("/listings")
 def get_all_listings(

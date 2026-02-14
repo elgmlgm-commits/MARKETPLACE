@@ -194,7 +194,7 @@ function ListingsTab() {
     const handleDelete = async (postId) => {
         if (!confirm('Delete this listing?')) return;
         try {
-            await api.delete(`/posts/${postId}`);
+            await api.delete(`/admin/posts/${postId}`);
             setPosts(prev => prev.filter(p => p.id !== postId));
         } catch (e) {
             alert('Failed to delete');
@@ -510,6 +510,7 @@ function SettingsTab() {
         { key: 'analytics_enabled', label: 'Analytics Tracking', description: 'Track post views and user activity' },
         { key: 'notifications_enabled', label: 'Notifications', description: 'Send notifications to users on new listings' },
         { key: 'payment_required', label: 'Require Payment', description: 'Require payment screenshot for listings (exempt users bypass this)' },
+        { key: 'approval_required', label: 'Require Approval', description: 'New listings require admin approval before going live' },
     ];
 
     return (

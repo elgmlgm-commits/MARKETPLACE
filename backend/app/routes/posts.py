@@ -244,7 +244,13 @@ async def create_post(
         
     db_post = crud.create_post(db, post, seller_id=seller_id)
 
-    # Notify Admins (Async)
+    # Check if approval is required
+    approval_setting = crud.get_setting(db, "approval_required")
+    if approval_setting and approval_setting.value == "false":
+        # Auto-approve the post
+        crud.update_post_status(db, db_post.id, "APPROVED")
+        db.refresh(db_post)
+
     # Notify Admins (Async)
     try:
         import httpx
@@ -425,10 +431,13 @@ def bot_create_post(
         user = crud.create_user(db, user_in)
         
     db_post = crud.create_post(db, post, seller_id=user.id)
-    
-    # Also create payment record
-    # But wait, crud.create_post doesn't create payment.
-    # We should probably do it separately or enhance this endpoint.
+
+    # Check if approval is required
+    approval_setting = crud.get_setting(db, "approval_required")
+    if approval_setting and approval_setting.value == "false":
+        crud.update_post_status(db, db_post.id, "APPROVED")
+        db.refresh(db_post)
+
     return db_post
 
 
