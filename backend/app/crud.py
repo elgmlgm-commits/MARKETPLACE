@@ -29,7 +29,10 @@ def get_categories(db: Session, active_only: bool = True):
     return query.all()
 
 def create_category(db: Session, category: schemas.CategoryCreate):
-    db_cat = models.Category(name=category.name, active=category.active)
+    db_cat = models.Category(
+        name=category.name, active=category.active,
+        parent_id=category.parent_id, emoji=category.emoji
+    )
     db.add(db_cat)
     db.commit()
     db.refresh(db_cat)

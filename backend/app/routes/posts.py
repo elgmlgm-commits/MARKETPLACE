@@ -66,6 +66,30 @@ async def debug_notify():
 def get_categories(db: Session = Depends(database.get_db)):
     return crud.get_categories(db)
 
+@router.get("/categories/grouped")
+def get_categories_grouped(db: Session = Depends(database.get_db)):
+    """Return categories grouped by parent for the frontend."""
+    from .. import models
+    all_cats = db.query(models.Category).filter(models.Category.active == True).all()
+
+    # Build parent groups
+    parents = [c for c in all_cats if c.parent_id is None]
+    children_map = {}
+    for c in all_cats:
+        if c.parent_id is not None:
+            children_map.setdefault(c.parent_id, []).append(c)
+
+    result = []
+    for p in parents:
+        kids = children_map.get(p.id, [])
+        result.append({
+            "id": p.id,
+            "name": p.name,
+            "emoji": p.emoji,
+            "children": [{"id": k.id, "name": k.name} for k in kids],
+        })
+    return result
+
 
 @router.get("/", response_model=List[schemas.Post])
 def get_posts(

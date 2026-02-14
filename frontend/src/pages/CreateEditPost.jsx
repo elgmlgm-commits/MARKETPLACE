@@ -38,9 +38,14 @@ const CreateEditPost = () => {
                     // Default to required if check fails
                 }
 
-                // Fetch Categories
-                const catRes = await api.get('/posts/categories');
-                setCategories(catRes.data);
+                // Fetch Categories (grouped)
+                try {
+                    const catRes = await api.get('/posts/categories/grouped');
+                    setCategories(catRes.data);
+                } catch {
+                    const catRes = await api.get('/posts/categories');
+                    setCategories(catRes.data.map(c => ({ ...c, children: [] })));
+                }
 
                 // If Edit, Fetch Post
                 if (isEdit) {
@@ -288,7 +293,15 @@ const CreateEditPost = () => {
                     <select value={categoryId} onChange={e => setCategoryId(e.target.value)} disabled={isEdit} className="w-full p-3 rounded-xl bg-gray-100 dark:bg-zinc-800 border-none focus:ring-2 ring-blue-500 disabled:opacity-60" required>
                         <option value="">Select Category</option>
                         {categories.map(c => (
-                            <option key={c.id} value={c.id}>{c.name}</option>
+                            c.children && c.children.length > 0 ? (
+                                <optgroup key={c.id} label={`${c.emoji || ''} ${c.name}`}>
+                                    {c.children.map(child => (
+                                        <option key={child.id} value={child.id}>{child.name}</option>
+                                    ))}
+                                </optgroup>
+                            ) : (
+                                <option key={c.id} value={c.id}>{c.emoji || ''} {c.name}</option>
+                            )
                         ))}
                     </select>
                 </div>

@@ -16,10 +16,14 @@ class User(Base):
 
 class Category(Base):
     __tablename__ = "categories"
-    
+
     id = Column(Integer, primary_key=True, index=True)
     name = Column(String, unique=True, index=True)
     active = Column(Boolean, default=True)
+    parent_id = Column(Integer, ForeignKey("categories.id"), nullable=True)
+    emoji = Column(String, nullable=True)
+
+    parent = relationship("Category", remote_side=[id], backref="children")
 
 class Post(Base):
     __tablename__ = "posts"

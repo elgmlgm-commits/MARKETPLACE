@@ -84,16 +84,34 @@ async def start(update: Update, context: ContextTypes.DEFAULT_TYPE):
 
 async def sell(update: Update, context: ContextTypes.DEFAULT_TYPE):
     """Start selling flow"""
-    # Fetch categories from API
+    # Fetch categories from API (try grouped first, fallback to flat)
     async with aiohttp.ClientSession() as session:
-        async with session.get(f"{BACKEND_URL}/posts/categories") as resp:
-            if resp.status == 200:
-                categories = await resp.json()
-                # Store full category list to validate later if needed
-                context.user_data['categories'] = {c['name']: c['id'] for c in categories}
-            else:
-                await update.message.reply_text("Error fetching categories. Please try again later.")
-                return ConversationHandler.END
+        try:
+            async with session.get(f"{BACKEND_URL}/posts/categories/grouped") as resp:
+                if resp.status == 200:
+                    grouped = await resp.json()
+                    # Build flat map for validation + store grouped for display
+                    cat_map = {}
+                    for g in grouped:
+                        if g.get('children'):
+                            for child in g['children']:
+                                cat_map[child['name']] = child['id']
+                        else:
+                            cat_map[g['name']] = g['id']
+                    context.user_data['categories'] = cat_map
+                    context.user_data['grouped_categories'] = grouped
+                else:
+                    raise Exception("grouped endpoint failed")
+        except Exception:
+            # Fallback to flat categories
+            async with session.get(f"{BACKEND_URL}/posts/categories") as resp:
+                if resp.status == 200:
+                    categories = await resp.json()
+                    context.user_data['categories'] = {c['name']: c['id'] for c in categories}
+                    context.user_data['grouped_categories'] = None
+                else:
+                    await update.message.reply_text("Error fetching categories. Please try again later.")
+                    return ConversationHandler.END
 
     if not context.user_data.get('categories'):
         await update.message.reply_text("No categories available. Contact admin.")
@@ -116,8 +134,28 @@ async def category_callback(update: Update, context: ContextTypes.DEFAULT_TYPE):
     
     # Handle Initial Decision
     if data == "ACTION_ADD":
-        # Show Categories
-        keyboard = [[InlineKeyboardButton(name, callback_data=name)] for name in context.user_data['categories'].keys()]
+        # Show Categories (grouped if available)
+        grouped = context.user_data.get('grouped_categories')
+        if grouped:
+            keyboard = []
+            for g in grouped:
+                if g.get('children') and len(g['children']) > 0:
+                    # Parent with children - show as header then subcategories
+                    emoji = g.get('emoji', '')
+                    keyboard.append([InlineKeyboardButton(f"── {emoji} {g['name']} ──", callback_data=f"CAT_GROUP_{g['id']}")])
+                    row = []
+                    for child in g['children']:
+                        row.append(InlineKeyboardButton(child['name'], callback_data=child['name']))
+                        if len(row) == 2:
+                            keyboard.append(row)
+                            row = []
+                    if row:
+                        keyboard.append(row)
+                else:
+                    emoji = g.get('emoji', '')
+                    keyboard.append([InlineKeyboardButton(f"{emoji} {g['name']}", callback_data=g['name'])])
+        else:
+            keyboard = [[InlineKeyboardButton(name, callback_data=name)] for name in context.user_data['categories'].keys()]
         reply_markup = InlineKeyboardMarkup(keyboard)
         await query.edit_message_text("Select a category:", reply_markup=reply_markup)
         return CATEGORY
@@ -148,6 +186,11 @@ async def category_callback(update: Update, context: ContextTypes.DEFAULT_TYPE):
                 else:
                     await query.edit_message_text("Error fetching listings.")
                     return ConversationHandler.END
+
+    # Ignore group header clicks
+    if data.startswith("CAT_GROUP_"):
+        await query.answer()
+        return CATEGORY
 
     # Handle Category Selection (if not ACTION_*)
     category_name = data

@@ -42,52 +42,107 @@ def seed_db():
     from .database import SessionLocal
     from . import models
     db = SessionLocal()
-    categories = [
-        # Original
-        "Electronics", "Fashion", "Home & Garden", "Vehicles",
-        "Real Estate", "Services", "Jobs", "Hobbies", "Other",
-        # Home & Garden
-        "Furniture", "Home Decor", "Appliances", "Kitchen & Dining",
-        "Garden & Outdoor", "Tools & Home Improvement",
-        # Vehicles
-        "Cars", "Motorcycles", "Trucks", "Boats",
-        "RVs & Campers", "Vehicle Parts & Accessories",
-        # Electronics
-        "Mobile Phones", "Computers & Laptops", "Tablets", "TVs",
-        "Audio Equipment", "Cameras", "Video Games & Consoles",
-        # Clothing & Accessories
-        "Clothing & Accessories", "Men's Clothing", "Women's Clothing",
-        "Kids' Clothing", "Shoes", "Bags & Luggage", "Jewelry & Watches",
-        # Family
-        "Family", "Baby & Kids Items", "Toys & Games", "Strollers & Car Seats",
-        # Entertainment
-        "Entertainment", "Books", "Movies & Music", "Musical Instruments",
-        # Sports & Outdoors
-        "Sports & Outdoors", "Exercise Equipment", "Bicycles",
-        "Camping Gear", "Sports Equipment",
-        # Pet Supplies
-        "Pet Supplies", "Pet Food", "Pet Accessories", "Aquariums",
-        # Property Rentals
-        "Property Rentals", "Apartments for Rent", "Houses for Rent",
-        "Rooms for Rent", "Office Space",
-        # Property for Sale
-        "Property for Sale", "Houses for Sale", "Land for Sale", "Commercial Property",
-        # Services
-        "Home Services", "Auto Services", "Beauty Services",
-        "Event Services", "Freelance Services",
-        # Free Stuff
-        "Free Stuff",
-    ]
+
+    # Grouped categories: { "Parent (emoji)": ["Child1", "Child2", ...] }
+    grouped = {
+        "Home & Garden|🏠": [
+            "Furniture", "Home Decor", "Appliances", "Kitchen & Dining",
+            "Garden & Outdoor", "Tools & Home Improvement",
+        ],
+        "Vehicles|🚗": [
+            "Cars", "Motorcycles", "Trucks", "Boats",
+            "RVs & Campers", "Vehicle Parts & Accessories",
+        ],
+        "Electronics|📱": [
+            "Mobile Phones", "Computers & Laptops", "Tablets", "TVs",
+            "Audio Equipment", "Cameras", "Video Games & Consoles",
+        ],
+        "Clothing & Accessories|👕": [
+            "Men's Clothing", "Women's Clothing", "Kids' Clothing",
+            "Shoes", "Bags & Luggage", "Jewelry & Watches",
+        ],
+        "Family|🍼": [
+            "Baby & Kids Items", "Toys & Games", "Strollers & Car Seats",
+        ],
+        "Entertainment|🎮": [
+            "Books", "Movies & Music", "Musical Instruments",
+        ],
+        "Sports & Outdoors|🏋️": [
+            "Exercise Equipment", "Bicycles", "Camping Gear", "Sports Equipment",
+        ],
+        "Pet Supplies|🐶": [
+            "Pet Food", "Pet Accessories", "Aquariums",
+        ],
+        "Property Rentals|🏢": [
+            "Apartments for Rent", "Houses for Rent", "Rooms for Rent", "Office Space",
+        ],
+        "Property for Sale|🏘️": [
+            "Houses for Sale", "Land for Sale", "Commercial Property",
+        ],
+        "Services|🧰": [
+            "Home Services", "Auto Services", "Beauty Services",
+            "Event Services", "Freelance Services",
+        ],
+        "Free Stuff|🆓": [],
+        "Fashion|👗": [],
+        "Jobs|💼": [],
+        "Other|📦": [],
+    }
+
     added = []
-    for cat_name in categories:
-        exists = db.query(models.Category).filter(models.Category.name == cat_name).first()
-        if not exists:
-            db.add(models.Category(name=cat_name, active=True))
-            added.append(cat_name)
-    
-    db.commit()
+
+    for parent_key, children in grouped.items():
+        parts = parent_key.split("|")
+        parent_name = parts[0]
+        emoji = parts[1] if len(parts) > 1 else None
+
+        # Create or update parent
+        parent = db.query(models.Category).filter(models.Category.name == parent_name).first()
+        if not parent:
+            parent = models.Category(name=parent_name, active=True, parent_id=None, emoji=emoji)
+            db.add(parent)
+            db.commit()
+            db.refresh(parent)
+            added.append(parent_name)
+        else:
+            if emoji and parent.emoji != emoji:
+                parent.emoji = emoji
+            if parent.parent_id is not None:
+                parent.parent_id = None
+            db.commit()
+
+        # Create or update children
+        for child_name in children:
+            child = db.query(models.Category).filter(models.Category.name == child_name).first()
+            if not child:
+                child = models.Category(name=child_name, active=True, parent_id=parent.id)
+                db.add(child)
+                added.append(f"  {parent_name} > {child_name}")
+            else:
+                if child.parent_id != parent.id:
+                    child.parent_id = parent.id
+            db.commit()
+
     db.close()
     return {"message": "Seeding complete", "added": added}
+
+@app.get("/migrate_categories")
+def migrate_categories():
+    from sqlalchemy import text
+    from .database import engine
+    results = []
+    with engine.connect() as conn:
+        for col, sql in [
+            ("parent_id", "ALTER TABLE categories ADD COLUMN parent_id INTEGER REFERENCES categories(id)"),
+            ("emoji", "ALTER TABLE categories ADD COLUMN emoji VARCHAR"),
+        ]:
+            try:
+                conn.execute(text(sql))
+                conn.commit()
+                results.append(f"Added {col}")
+            except Exception as e:
+                results.append(f"{col}: {e}")
+    return {"message": "Migration complete", "results": results}
 
 @app.get("/migrate_phone")
 def migrate_phone():

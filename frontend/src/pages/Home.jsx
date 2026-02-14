@@ -3,13 +3,14 @@ import { useNavigate } from 'react-router-dom';
 import api from '../lib/api';
 import ProductCard from '../components/ProductCard';
 
-import { Search, SlidersHorizontal, RefreshCw } from 'lucide-react';
+import { Search, SlidersHorizontal, RefreshCw, ChevronDown } from 'lucide-react';
 
 const Home = () => {
     const navigate = useNavigate();
-    const [categories, setCategories] = useState([]);
+    const [groupedCategories, setGroupedCategories] = useState([]);
     const [posts, setPosts] = useState([]);
     const [selectedCategory, setSelectedCategory] = useState(null);
+    const [expandedGroup, setExpandedGroup] = useState(null);
     const [loading, setLoading] = useState(true);
 
     // Search & Filter State
@@ -23,7 +24,7 @@ const Home = () => {
     useEffect(() => {
         const handler = setTimeout(() => {
             setDebouncedSearch(searchQuery);
-        }, 500); // 500ms debounce
+        }, 500);
         return () => clearTimeout(handler);
     }, [searchQuery]);
 
@@ -56,10 +57,16 @@ const Home = () => {
             const df = getDateFrom();
             if (df) params.date_from = df;
 
-            // Fetch Categories only once if empty
-            if (categories.length === 0) {
-                const catRes = await api.get('/posts/categories');
-                setCategories(catRes.data);
+            // Fetch grouped categories only once
+            if (groupedCategories.length === 0) {
+                try {
+                    const catRes = await api.get('/posts/categories/grouped');
+                    setGroupedCategories(catRes.data);
+                } catch {
+                    // Fallback to flat categories if grouped endpoint doesn't exist yet
+                    const catRes = await api.get('/posts/categories');
+                    setGroupedCategories(catRes.data.map(c => ({ ...c, children: [] })));
+                }
             }
 
             const postRes = await api.get('/posts/', { params });
@@ -77,7 +84,7 @@ const Home = () => {
         fetchData();
     }, [fetchData]);
 
-    // Re-fetch when user switches back to the app (e.g. after using the bot)
+    // Re-fetch when user switches back to the app
     useEffect(() => {
         const onVisibility = () => {
             if (document.visibilityState === 'visible') {
@@ -109,6 +116,21 @@ const Home = () => {
     const handleRefresh = () => {
         setRefreshing(true);
         fetchData(false);
+    };
+
+    const handleCategoryClick = (cat) => {
+        if (cat.children && cat.children.length > 0) {
+            // Toggle expand/collapse for parent with children
+            setExpandedGroup(expandedGroup === cat.id ? null : cat.id);
+        } else {
+            // Leaf category or parent without children — filter directly
+            setSelectedCategory(selectedCategory === cat.id ? null : cat.id);
+            setExpandedGroup(null);
+        }
+    };
+
+    const handleSubcategoryClick = (childId) => {
+        setSelectedCategory(selectedCategory === childId ? null : childId);
     };
 
     return (
@@ -189,24 +211,73 @@ const Home = () => {
                 </div>
             )}
 
-
             {/* Categories */}
-            <div className="flex gap-2 overflow-x-auto pb-4 scrollbar-hide">
-                <button
-                    onClick={() => setSelectedCategory(null)}
-                    className={`whitespace-nowrap px-4 py-2 rounded-full text-sm font-medium transition-colors ${!selectedCategory ? 'bg-blue-600 text-white' : 'bg-gray-200 dark:bg-zinc-800'}`}
-                >
-                    All Items
-                </button>
-                {categories.map(cat => (
+            <div className="mt-3 mb-4">
+                {/* Parent category pills */}
+                <div className="flex gap-2 overflow-x-auto pb-2 scrollbar-hide">
                     <button
-                        key={cat.id}
-                        onClick={() => setSelectedCategory(cat.id)}
-                        className={`whitespace-nowrap px-4 py-2 rounded-full text-sm font-medium transition-colors ${selectedCategory === cat.id ? 'bg-blue-600 text-white' : 'bg-gray-200 dark:bg-zinc-800'}`}
+                        onClick={() => { setSelectedCategory(null); setExpandedGroup(null); }}
+                        className={`whitespace-nowrap px-4 py-2 rounded-full text-sm font-medium transition-colors ${!selectedCategory && !expandedGroup ? 'bg-blue-600 text-white' : 'bg-gray-200 dark:bg-zinc-800'}`}
                     >
-                        {cat.name}
+                        All Items
                     </button>
-                ))}
+                    {groupedCategories.map(cat => {
+                        const isExpanded = expandedGroup === cat.id;
+                        const isSelected = selectedCategory === cat.id;
+                        const hasChildSelected = cat.children?.some(c => c.id === selectedCategory);
+
+                        return (
+                            <button
+                                key={cat.id}
+                                onClick={() => handleCategoryClick(cat)}
+                                className={`whitespace-nowrap px-4 py-2 rounded-full text-sm font-medium transition-colors flex items-center gap-1 ${
+                                    isSelected || isExpanded || hasChildSelected
+                                        ? 'bg-blue-600 text-white'
+                                        : 'bg-gray-200 dark:bg-zinc-800'
+                                }`}
+                            >
+                                {cat.emoji && <span>{cat.emoji}</span>}
+                                {cat.name}
+                                {cat.children?.length > 0 && (
+                                    <ChevronDown size={14} className={`transition-transform ${isExpanded ? 'rotate-180' : ''}`} />
+                                )}
+                            </button>
+                        );
+                    })}
+                </div>
+
+                {/* Subcategory pills (shown when a parent is expanded) */}
+                {expandedGroup && (() => {
+                    const parent = groupedCategories.find(c => c.id === expandedGroup);
+                    if (!parent?.children?.length) return null;
+                    return (
+                        <div className="flex gap-2 overflow-x-auto pt-2 pb-1 pl-2 scrollbar-hide">
+                            <button
+                                onClick={() => { setSelectedCategory(expandedGroup); }}
+                                className={`whitespace-nowrap px-3 py-1.5 rounded-full text-xs font-medium transition-colors ${
+                                    selectedCategory === expandedGroup
+                                        ? 'bg-blue-500 text-white'
+                                        : 'bg-blue-50 text-blue-700 dark:bg-zinc-700 dark:text-blue-300 border border-blue-200 dark:border-zinc-600'
+                                }`}
+                            >
+                                All {parent.name}
+                            </button>
+                            {parent.children.map(child => (
+                                <button
+                                    key={child.id}
+                                    onClick={() => handleSubcategoryClick(child.id)}
+                                    className={`whitespace-nowrap px-3 py-1.5 rounded-full text-xs font-medium transition-colors ${
+                                        selectedCategory === child.id
+                                            ? 'bg-blue-500 text-white'
+                                            : 'bg-blue-50 text-blue-700 dark:bg-zinc-700 dark:text-blue-300 border border-blue-200 dark:border-zinc-600'
+                                    }`}
+                                >
+                                    {child.name}
+                                </button>
+                            ))}
+                        </div>
+                    );
+                })()}
             </div>
 
             {/* Product Grid */}
@@ -234,8 +305,7 @@ const Home = () => {
                 )
             }
 
-
-        </div >
+        </div>
     );
 };
 

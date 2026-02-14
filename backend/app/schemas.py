@@ -8,13 +8,19 @@ class CategoryBase(BaseModel):
     active: bool = True
 
 class CategoryCreate(CategoryBase):
-    pass
+    parent_id: Optional[int] = None
+    emoji: Optional[str] = None
 
 class Category(CategoryBase):
     id: int
+    parent_id: Optional[int] = None
+    emoji: Optional[str] = None
 
     class Config:
         from_attributes = True
+
+class CategoryWithChildren(Category):
+    children: List[Category] = []
 
 # User Schemas
 class UserBase(BaseModel):
