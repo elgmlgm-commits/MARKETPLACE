@@ -584,6 +584,8 @@ async def favorite_action(update: Update, context: ContextTypes.DEFAULT_TYPE):
     except ValueError:
         return
 
+    import time
+
     telegram_id = query.from_user.id
 
     try:
@@ -612,7 +614,7 @@ async def favorite_action(update: Update, context: ContextTypes.DEFAULT_TYPE):
                                 new_kb.append(new_row)
                             # Add "View Favorites" button that opens mini app
                             if web_app_url.startswith("https"):
-                                new_kb.append([InlineKeyboardButton("📱 View Favorites", web_app=WebAppInfo(url=f"{web_app_url}/favorites"))])
+                                new_kb.append([InlineKeyboardButton("📱 View Favorites", web_app=WebAppInfo(url=f"{web_app_url}/favorites?t={int(time.time())}"))])
                             await query.edit_message_reply_markup(reply_markup=InlineKeyboardMarkup(new_kb))
                         except Exception:
                             pass
