@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import api from '../lib/api';
 import ProductCard from '../components/ProductCard';
 
-import { Search, SlidersHorizontal, RefreshCw, ChevronDown } from 'lucide-react';
+import { Search, SlidersHorizontal, RefreshCw, ChevronDown, ChevronRight, X, Grid3X3 } from 'lucide-react';
 
 const Home = () => {
     const navigate = useNavigate();
@@ -11,6 +11,7 @@ const Home = () => {
     const [posts, setPosts] = useState([]);
     const [selectedCategory, setSelectedCategory] = useState(null);
     const [expandedGroup, setExpandedGroup] = useState(null);
+    const [showCategories, setShowCategories] = useState(false);
     const [loading, setLoading] = useState(true);
 
     // Search & Filter State
@@ -120,17 +121,27 @@ const Home = () => {
 
     const handleCategoryClick = (cat) => {
         if (cat.children && cat.children.length > 0) {
-            // Toggle expand/collapse for parent with children
             setExpandedGroup(expandedGroup === cat.id ? null : cat.id);
         } else {
-            // Leaf category or parent without children — filter directly
             setSelectedCategory(selectedCategory === cat.id ? null : cat.id);
             setExpandedGroup(null);
+            setShowCategories(false);
         }
     };
 
     const handleSubcategoryClick = (childId) => {
         setSelectedCategory(selectedCategory === childId ? null : childId);
+        setShowCategories(false);
+    };
+
+    const getSelectedCategoryName = () => {
+        if (!selectedCategory) return null;
+        for (const cat of groupedCategories) {
+            if (cat.id === selectedCategory) return `${cat.emoji || ''} ${cat.name}`;
+            const child = cat.children?.find(c => c.id === selectedCategory);
+            if (child) return `${cat.emoji || ''} ${child.name}`;
+        }
+        return null;
     };
 
     return (
@@ -211,73 +222,112 @@ const Home = () => {
                 </div>
             )}
 
-            {/* Categories */}
+            {/* Category Bar */}
             <div className="mt-3 mb-4">
-                {/* Parent category pills */}
-                <div className="flex gap-2 overflow-x-auto pb-2 scrollbar-hide">
+                {/* Active filter chip + Browse button */}
+                <div className="flex items-center gap-2">
                     <button
-                        onClick={() => { setSelectedCategory(null); setExpandedGroup(null); }}
-                        className={`whitespace-nowrap px-4 py-2 rounded-full text-sm font-medium transition-colors ${!selectedCategory && !expandedGroup ? 'bg-blue-600 text-white' : 'bg-gray-200 dark:bg-zinc-800'}`}
+                        onClick={() => setShowCategories(!showCategories)}
+                        className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-medium transition-all ${
+                            showCategories
+                                ? 'bg-blue-600 text-white shadow-md'
+                                : 'bg-gray-100 dark:bg-zinc-800 text-gray-700 dark:text-gray-300'
+                        }`}
                     >
-                        All Items
+                        <Grid3X3 size={16} />
+                        Categories
+                        <ChevronDown size={14} className={`transition-transform ${showCategories ? 'rotate-180' : ''}`} />
                     </button>
-                    {groupedCategories.map(cat => {
-                        const isExpanded = expandedGroup === cat.id;
-                        const isSelected = selectedCategory === cat.id;
-                        const hasChildSelected = cat.children?.some(c => c.id === selectedCategory);
 
-                        return (
+                    {selectedCategory && (
+                        <div className="flex items-center gap-1 px-3 py-2 bg-blue-50 dark:bg-blue-900/30 text-blue-700 dark:text-blue-300 rounded-xl text-sm font-medium border border-blue-200 dark:border-blue-800">
+                            <span>{getSelectedCategoryName()}</span>
                             <button
-                                key={cat.id}
-                                onClick={() => handleCategoryClick(cat)}
-                                className={`whitespace-nowrap px-4 py-2 rounded-full text-sm font-medium transition-colors flex items-center gap-1 ${
-                                    isSelected || isExpanded || hasChildSelected
-                                        ? 'bg-blue-600 text-white'
-                                        : 'bg-gray-200 dark:bg-zinc-800'
-                                }`}
+                                onClick={() => { setSelectedCategory(null); setExpandedGroup(null); }}
+                                className="ml-1 p-0.5 rounded-full hover:bg-blue-200 dark:hover:bg-blue-800"
                             >
-                                {cat.emoji && <span>{cat.emoji}</span>}
-                                {cat.name}
-                                {cat.children?.length > 0 && (
-                                    <ChevronDown size={14} className={`transition-transform ${isExpanded ? 'rotate-180' : ''}`} />
-                                )}
+                                <X size={14} />
                             </button>
-                        );
-                    })}
+                        </div>
+                    )}
                 </div>
 
-                {/* Subcategory pills (shown when a parent is expanded) */}
-                {expandedGroup && (() => {
-                    const parent = groupedCategories.find(c => c.id === expandedGroup);
-                    if (!parent?.children?.length) return null;
-                    return (
-                        <div className="flex gap-2 overflow-x-auto pt-2 pb-1 pl-2 scrollbar-hide">
-                            <button
-                                onClick={() => { setSelectedCategory(expandedGroup); }}
-                                className={`whitespace-nowrap px-3 py-1.5 rounded-full text-xs font-medium transition-colors ${
-                                    selectedCategory === expandedGroup
-                                        ? 'bg-blue-500 text-white'
-                                        : 'bg-blue-50 text-blue-700 dark:bg-zinc-700 dark:text-blue-300 border border-blue-200 dark:border-zinc-600'
-                                }`}
-                            >
-                                All {parent.name}
-                            </button>
-                            {parent.children.map(child => (
-                                <button
-                                    key={child.id}
-                                    onClick={() => handleSubcategoryClick(child.id)}
-                                    className={`whitespace-nowrap px-3 py-1.5 rounded-full text-xs font-medium transition-colors ${
-                                        selectedCategory === child.id
-                                            ? 'bg-blue-500 text-white'
-                                            : 'bg-blue-50 text-blue-700 dark:bg-zinc-700 dark:text-blue-300 border border-blue-200 dark:border-zinc-600'
-                                    }`}
-                                >
-                                    {child.name}
-                                </button>
-                            ))}
+                {/* Category Grid (collapsible) */}
+                {showCategories && (
+                    <div className="mt-3 bg-gray-50 dark:bg-zinc-900 rounded-2xl border border-gray-100 dark:border-zinc-800 overflow-hidden">
+                        <div className="grid grid-cols-4 gap-px bg-gray-100 dark:bg-zinc-800">
+                            {groupedCategories.map(cat => {
+                                const isExpanded = expandedGroup === cat.id;
+                                const isSelected = selectedCategory === cat.id;
+                                const hasChildSelected = cat.children?.some(c => c.id === selectedCategory);
+
+                                return (
+                                    <React.Fragment key={cat.id}>
+                                        <button
+                                            onClick={() => handleCategoryClick(cat)}
+                                            className={`flex flex-col items-center justify-center py-3 px-1 transition-colors ${
+                                                isSelected || isExpanded || hasChildSelected
+                                                    ? 'bg-blue-50 dark:bg-blue-900/30'
+                                                    : 'bg-white dark:bg-zinc-900 hover:bg-gray-50 dark:hover:bg-zinc-800'
+                                            }`}
+                                        >
+                                            <span className="text-2xl mb-1">{cat.emoji || '📁'}</span>
+                                            <span className={`text-[11px] leading-tight text-center font-medium ${
+                                                isSelected || isExpanded || hasChildSelected
+                                                    ? 'text-blue-700 dark:text-blue-300'
+                                                    : 'text-gray-600 dark:text-gray-400'
+                                            }`}>
+                                                {cat.name}
+                                            </span>
+                                            {cat.children?.length > 0 && (
+                                                <ChevronDown size={10} className={`mt-0.5 text-gray-400 transition-transform ${isExpanded ? 'rotate-180' : ''}`} />
+                                            )}
+                                        </button>
+                                    </React.Fragment>
+                                );
+                            })}
                         </div>
-                    );
-                })()}
+
+                        {/* Expanded subcategories */}
+                        {expandedGroup && (() => {
+                            const parent = groupedCategories.find(c => c.id === expandedGroup);
+                            if (!parent?.children?.length) return null;
+                            return (
+                                <div className="border-t border-gray-100 dark:border-zinc-800 bg-white dark:bg-zinc-900 px-3 py-2">
+                                    <div className="flex items-center gap-2 mb-2">
+                                        <span className="text-lg">{parent.emoji}</span>
+                                        <span className="text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wide">{parent.name}</span>
+                                    </div>
+                                    <div className="flex flex-wrap gap-2">
+                                        <button
+                                            onClick={() => { setSelectedCategory(expandedGroup); setShowCategories(false); }}
+                                            className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-colors ${
+                                                selectedCategory === expandedGroup
+                                                    ? 'bg-blue-600 text-white'
+                                                    : 'bg-gray-100 dark:bg-zinc-800 text-gray-600 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-zinc-700'
+                                            }`}
+                                        >
+                                            All
+                                        </button>
+                                        {parent.children.map(child => (
+                                            <button
+                                                key={child.id}
+                                                onClick={() => handleSubcategoryClick(child.id)}
+                                                className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-colors ${
+                                                    selectedCategory === child.id
+                                                        ? 'bg-blue-600 text-white'
+                                                        : 'bg-gray-100 dark:bg-zinc-800 text-gray-600 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-zinc-700'
+                                                }`}
+                                            >
+                                                {child.name}
+                                            </button>
+                                        ))}
+                                    </div>
+                                </div>
+                            );
+                        })()}
+                    </div>
+                )}
             </div>
 
             {/* Product Grid */}
