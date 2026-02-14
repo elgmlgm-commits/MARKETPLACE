@@ -505,7 +505,11 @@ async def _submit_post(update: Update, context: ContextTypes.DEFAULT_TYPE):
                          except Exception as e:
                              logging.error(f"Failed to send admin notification: {e}")
 
-                     await update.message.reply_text("✅ Post submitted successfully! Waiting for admin approval.\nUse /start to go back.")
+                     post_status = post_resp.get('status', 'PENDING')
+                     if post_status == 'APPROVED':
+                         await update.message.reply_text("✅ Post published successfully! Your listing is now live.\nUse /start to go back.")
+                     else:
+                         await update.message.reply_text("✅ Post submitted successfully! Waiting for admin approval.\nUse /start to go back.")
                  else:
                      error_text = await resp.text()
                      logging.error(f"Backend Error: {resp.status} - {error_text}")
