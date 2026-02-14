@@ -168,6 +168,18 @@ def migrate_payment():
         except Exception as e:
             return {"message": f"Migration failed (maybe column exists): {e}"}
 
+@app.get("/migrate_bigint")
+def migrate_bigint():
+    from sqlalchemy import text
+    from .database import engine
+    with engine.connect() as conn:
+        try:
+            conn.execute(text("ALTER TABLE users ALTER COLUMN telegram_id TYPE BIGINT"))
+            conn.commit()
+            return {"message": "Migration successful: telegram_id changed to BIGINT"}
+        except Exception as e:
+            return {"message": f"Migration failed: {e}"}
+
 @app.get("/migrate_seller_name")
 def migrate_seller_name():
     from sqlalchemy import text
