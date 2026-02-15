@@ -37,23 +37,20 @@ async def start(update: Update, context: ContextTypes.DEFAULT_TYPE):
         
 
 
-    # 2. Set Persistent Keyboard (Input Area) -> "Open Store" and "Sell Item"
-    # WebApp only works in ReplyKeyboard if expected, but usually Inline is better for WebApps invoked from chat.
-    # However, user wants "always shown". A ReplyKeyboard is the best way.
-    # Note: WebApp buttons in ReplyMarkup are supported.
-    
     # 2. Set Persistent Keyboard (Input Area)
-    # Always show "Sell", show "Buy" if HTTPS (WebApp requirement)
+    # Buy button -> Opens main store
+    # Sell button -> Opens create post page
     kb_buttons = []
-    
+
     if web_app_url.startswith("https"):
-        kb_buttons.append([KeyboardButton("🛍️ Buy", web_app=WebAppInfo(url=web_app_url))])
+        kb_buttons.append([
+            KeyboardButton("🛍️ Buy", web_app=WebAppInfo(url=web_app_url)),
+            KeyboardButton("➕ Sell", web_app=WebAppInfo(url=f"{web_app_url}/create"))
+        ])
     else:
         # Localhost: Cannot use WebApp button in Keyboard. Use Inline instead in the message.
-        pass
+        kb_buttons.append([KeyboardButton("➕ Sell")])
 
-    kb_buttons.append([KeyboardButton("➕ Sell")])
-    
     reply_cw = ReplyKeyboardMarkup(kb_buttons, resize_keyboard=True, is_persistent=True)
     
     # Send Welcome Message with Banner
