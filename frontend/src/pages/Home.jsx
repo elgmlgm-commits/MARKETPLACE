@@ -147,8 +147,8 @@ const Home = () => {
 
     return (
         <div className="p-4 max-w-lg mx-auto">
-            <header className="sticky top-0 z-50 mb-4 flex items-center justify-center bg-white/90 dark:bg-black/90 backdrop-blur-md py-4 -mx-4 px-4 shadow-sm border-b dark:border-zinc-800 transition-all">
-                <img src="/logo.jpeg" alt="Shoptera Logo" className="h-20 w-auto object-contain" />
+            <header className="sticky top-0 z-50 mb-4 flex items-center justify-center bg-gradient-to-r from-blue-600 via-blue-500 to-purple-600 backdrop-blur-md py-4 -mx-4 px-4 shadow-lg transition-all">
+                <img src="/logo.jpeg" alt="Shoptera Logo" className="h-20 w-auto object-contain drop-shadow-lg" />
             </header>
 
             {/* Search Bar */}
