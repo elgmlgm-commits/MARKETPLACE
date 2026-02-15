@@ -60,7 +60,7 @@ def check_payment_required(
         raise HTTPException(status_code=401, detail="Authentication required")
 
     # Global setting
-    global_required = crud.get_setting(db, "payment_required", "true") == "true"
+    global_required = crud.get_setting(db, "payment_required", "false") == "true"
 
     if not global_required:
         return {"required": False}
