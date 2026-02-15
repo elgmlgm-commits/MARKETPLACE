@@ -275,11 +275,11 @@ const CreateEditPost = () => {
 
     if (loading) return <div className="flex justify-center p-10"><Loader2 className="animate-spin" /></div>;
 
-    // Check Auth
-    const isAuthMissing = !window.Telegram?.WebApp?.initData;
+    // Check Auth - Allow if Telegram WebApp is present (even if initData is empty initially)
+    const isTelegramWebApp = window.Telegram?.WebApp;
+    const isAuthMissing = !isTelegramWebApp;
 
-    // Allow bypassing for localhost dev if needed, or strictly enforce
-    // For now, if missing, show blocking error
+    // Block only if we're not in Telegram WebApp at all
     if (isAuthMissing) {
         return (
             <div className="p-8 flex flex-col items-center justify-center text-center h-screen">
