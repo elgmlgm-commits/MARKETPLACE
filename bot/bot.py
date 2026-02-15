@@ -63,6 +63,18 @@ async def start(update: Update, context: ContextTypes.DEFAULT_TYPE):
         "👇 <b>Choose an option below:</b>"
     )
 
+    # Auto-update old listings if user now has a username
+    if user.username:
+        try:
+            async with aiohttp.ClientSession() as session:
+                await session.post(
+                    f"{BACKEND_URL}/users/update-username",
+                    params={"telegram_id": user.id, "username": user.username},
+                    headers={"X-Bot-Secret": os.getenv("BOT_SECRET", "supersecretbotkey")}
+                )
+        except Exception as e:
+            logging.warning(f"Failed to update username: {e}")
+
     if os.path.exists(banner_path):
         with open(banner_path, 'rb') as f:
             await update.message.reply_photo(

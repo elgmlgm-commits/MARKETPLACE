@@ -70,3 +70,46 @@ def check_payment_required(
         return {"required": False}
 
     return {"required": True}
+
+@router.post("/update-username")
+def update_username(
+    telegram_id: int,
+    username: str,
+    bot_secret: str = Header(..., alias="X-Bot-Secret"),
+    db: Session = Depends(database.get_db)
+):
+    """Update user's username and all their old posts that have empty contact_info."""
+    from ..config import settings
+    from .. import models
+
+    # Verify bot secret
+    if bot_secret != settings.BOT_SECRET:
+        raise HTTPException(status_code=401, detail="Invalid bot secret")
+
+    # Get user
+    user = crud.get_user_by_telegram_id(db, telegram_id)
+    if not user:
+        # Create user if doesn't exist
+        user_in = schemas.UserCreate(
+            telegram_id=telegram_id,
+            username=username,
+            role="user"
+        )
+        user = crud.create_user(db, user_in)
+        return {"message": "User created", "updated_posts": 0}
+
+    # Update user's username
+    user.username = username
+
+    # Update all posts by this user that have empty or None contact_info
+    updated_count = db.query(models.Post).filter(
+        models.Post.seller_id == user.id,
+        (models.Post.contact_info == None) | (models.Post.contact_info == "") | (models.Post.contact_info == "None")
+    ).update({"contact_info": username}, synchronize_session=False)
+
+    db.commit()
+
+    return {
+        "message": "Username updated",
+        "updated_posts": updated_count
+    }
