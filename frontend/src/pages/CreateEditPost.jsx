@@ -338,10 +338,18 @@ const CreateEditPost = () => {
                             </div>
                         ))}
                         {images.length < 10 && !isEdit && (
-                            <label className="w-24 h-24 flex flex-col items-center justify-center border-2 border-dashed border-gray-300 rounded-lg cursor-pointer hover:bg-gray-50 dark:hover:bg-zinc-800">
+                            <label htmlFor="image-upload" className="w-24 h-24 flex flex-col items-center justify-center border-2 border-dashed border-gray-300 rounded-lg cursor-pointer hover:bg-gray-50 dark:hover:bg-zinc-800">
                                 <Upload size={24} className="text-gray-400" />
                                 <span className="text-xs text-gray-400 mt-1">Add Photo</span>
-                                <input type="file" multiple accept="image/jpeg,image/png,image/webp,image/jpg" onChange={handleImageUpload} className="hidden" />
+                                <input
+                                    id="image-upload"
+                                    type="file"
+                                    multiple
+                                    accept="image/*"
+                                    onChange={handleImageUpload}
+                                    className="hidden"
+                                    style={{ display: 'none' }}
+                                />
                             </label>
                         )}
                     </div>
@@ -470,12 +478,20 @@ const CreateEditPost = () => {
                                 </button>
                             </div>
                         ) : (
-                            <label className={`flex items-center gap-3 cursor-pointer ${isEdit ? 'pointer-events-none opacity-60' : ''}`}>
+                            <label htmlFor="payment-upload" className={`flex items-center gap-3 cursor-pointer ${isEdit ? 'pointer-events-none opacity-60' : ''}`}>
                                 <div className="w-16 h-16 flex items-center justify-center bg-gray-200 dark:bg-zinc-800 rounded-lg text-gray-400">
                                     <Upload size={24} />
                                 </div>
                                 <span className="text-blue-600 font-medium">Upload Screenshot</span>
-                                <input type="file" accept="image/jpeg,image/png,image/webp,image/jpg" onChange={handlePaymentUpload} disabled={isEdit} className="hidden" />
+                                <input
+                                    id="payment-upload"
+                                    type="file"
+                                    accept="image/*"
+                                    onChange={handlePaymentUpload}
+                                    disabled={isEdit}
+                                    className="hidden"
+                                    style={{ display: 'none' }}
+                                />
                             </label>
                         )}
                     </div>
