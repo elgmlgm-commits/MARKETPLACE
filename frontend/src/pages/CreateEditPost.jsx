@@ -30,8 +30,16 @@ const CreateEditPost = () => {
     const imageInputRef = useRef(null);
     const paymentInputRef = useRef(null);
 
+    // Detect Android for camera workaround
+    const [isAndroid, setIsAndroid] = useState(false);
+
     // Initial Fetch
     useEffect(() => {
+        // Detect Android platform
+        const userAgent = navigator.userAgent.toLowerCase();
+        const androidDetected = /android/.test(userAgent);
+        setIsAndroid(androidDetected);
+
         const init = async () => {
             setLoading(true);
             try {
@@ -317,7 +325,15 @@ const CreateEditPost = () => {
                 )}
                 {/* Images */}
                 <div>
-                    <label className="block text-sm font-medium mb-2">Images (Min 3, Max 10) *</label>
+                    <label className="block text-sm font-medium mb-2">Images (Min 1, Max 10) *</label>
+                    {isAndroid && (
+                        <div className="mb-3 p-3 bg-blue-50 dark:bg-blue-900/20 border border-blue-200 dark:border-blue-800 rounded-lg text-sm">
+                            <p className="text-blue-800 dark:text-blue-300">
+                                📸 <strong>Android Note:</strong> Due to Telegram limitations, you can't use the camera directly.
+                                Please take photos with your camera app first, then select them from your gallery.
+                            </p>
+                        </div>
+                    )}
                     <div className="flex gap-2 overflow-x-auto pb-2">
                         {images.map((img, idx) => (
                             <div key={idx} className="relative w-24 h-24 flex-shrink-0 rounded-lg overflow-hidden border border-gray-200">
@@ -358,6 +374,7 @@ const CreateEditPost = () => {
                                     type="file"
                                     multiple
                                     accept="image/*"
+                                    {...(!isAndroid && { capture: "environment" })} // Only enable camera on non-Android
                                     onChange={handleImageUpload}
                                     className="hidden"
                                     style={{ display: 'none' }}
@@ -506,6 +523,7 @@ const CreateEditPost = () => {
                                     ref={paymentInputRef}
                                     type="file"
                                     accept="image/*"
+                                    {...(!isAndroid && { capture: "environment" })} // Only enable camera on non-Android
                                     onChange={handlePaymentUpload}
                                     disabled={isEdit}
                                     className="hidden"
