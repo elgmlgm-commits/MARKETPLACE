@@ -244,7 +244,7 @@ async def description(update: Update, context: ContextTypes.DEFAULT_TYPE):
     
     reply_markup = ReplyKeyboardMarkup([["✅ Done"]], resize_keyboard=True, one_time_keyboard=True)
     await update.message.reply_text(
-        "Upload images of the item (Up to 6).\n\n💡 <b>Tip:</b> You can select multiple images at once from your gallery!",
+        "Upload images of the item (3-10 images required).\n\n💡 <b>Tip:</b> You can select multiple images at once from your gallery!",
         reply_markup=reply_markup,
         parse_mode="HTML"
     )
@@ -270,12 +270,12 @@ async def images(update: Update, context: ContextTypes.DEFAULT_TYPE):
         context.user_data['images'].append(file_id)
         
         count = len(context.user_data['images'])
-        
-        if count >= 6:
-            await update.message.reply_text(f"✅ {count}/6 Images received. Maximum reached.\nEnter Telegram Username (start with @) or send /skip:", reply_markup=ReplyKeyboardRemove())
+
+        if count >= 10:
+            await update.message.reply_text(f"✅ {count}/10 Images received. Maximum reached.\nEnter Telegram Username (start with @) or send /skip:", reply_markup=ReplyKeyboardRemove())
             return USERNAME
         else:
-            await update.message.reply_text(f"📸 Image {count}/6 received.\nSend another or press '✅ Done'.", reply_markup=reply_markup)
+            await update.message.reply_text(f"📸 Image {count}/10 received.\nSend another or press '✅ Done'.", reply_markup=reply_markup)
             return IMAGES
 
     except Exception as e:
@@ -284,12 +284,14 @@ async def images(update: Update, context: ContextTypes.DEFAULT_TYPE):
         return ConversationHandler.END
 
 async def images_done(update: Update, context: ContextTypes.DEFAULT_TYPE):
-    if not context.user_data.get('images'):
+    image_count = len(context.user_data.get('images', []))
+
+    if image_count < 3:
         reply_markup = ReplyKeyboardMarkup([["✅ Done"]], resize_keyboard=True, one_time_keyboard=True)
-        await update.message.reply_text("⚠️ You must upload at least one image.", reply_markup=reply_markup)
+        await update.message.reply_text(f"⚠️ You must upload at least 3 images. Currently: {image_count}/3", reply_markup=reply_markup)
         return IMAGES
-    
-    await update.message.reply_text(f"✅ {len(context.user_data['images'])} images saved.\nEnter Telegram Username (start with @) or send /skip:", reply_markup=ReplyKeyboardRemove())
+
+    await update.message.reply_text(f"✅ {image_count} images saved.\nEnter Telegram Username (start with @) or send /skip:", reply_markup=ReplyKeyboardRemove())
     return USERNAME
 
 async def username_state(update: Update, context: ContextTypes.DEFAULT_TYPE):

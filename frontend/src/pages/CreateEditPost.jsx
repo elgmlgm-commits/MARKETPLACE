@@ -213,6 +213,14 @@ const CreateEditPost = () => {
             alert("Please fill all required fields (Title, Price, Category, Images, Phone).");
             return;
         }
+        if (images.length < 3) {
+            alert("Please upload at least 3 images.");
+            return;
+        }
+        if (images.length > 10) {
+            alert("Maximum 10 images allowed.");
+            return;
+        }
         if (paymentRequired && !paymentScreenshot) {
             alert("Please upload a payment verification screenshot.");
             return;
@@ -307,7 +315,7 @@ const CreateEditPost = () => {
                 )}
                 {/* Images */}
                 <div>
-                    <label className="block text-sm font-medium mb-2">Images (Max 6)</label>
+                    <label className="block text-sm font-medium mb-2">Images (Min 3, Max 10) *</label>
                     <div className="flex gap-2 overflow-x-auto pb-2">
                         {images.map((img, idx) => (
                             <div key={idx} className="relative w-24 h-24 flex-shrink-0 rounded-lg overflow-hidden border border-gray-200">
@@ -333,7 +341,7 @@ const CreateEditPost = () => {
                                 )}
                             </div>
                         ))}
-                        {images.length < 6 && !isEdit && (
+                        {images.length < 10 && !isEdit && (
                             <label className="w-24 h-24 flex flex-col items-center justify-center border-2 border-dashed border-gray-300 rounded-lg cursor-pointer hover:bg-gray-50 dark:hover:bg-zinc-800">
                                 <Upload size={24} className="text-gray-400" />
                                 <span className="text-xs text-gray-400 mt-1">Add Photo</span>
