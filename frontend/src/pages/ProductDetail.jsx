@@ -241,7 +241,7 @@ const ProductDetail = () => {
                             <div className="w-10 h-10 bg-gray-300 rounded-full flex items-center justify-center">
                                 <User size={20} />
                             </div>
-                            <div>
+                            <div className="flex-1">
                                 <p className="text-sm font-semibold">Seller Info</p>
                                 <p className="text-sm text-gray-500 flex flex-col">
                                     {/* Name or Username */}
@@ -249,16 +249,34 @@ const ProductDetail = () => {
                                         {post.seller_name ? post.seller_name : (post.contact_info ? `@${post.contact_info.replace('@', '')}` : 'No Name')}
                                     </span>
 
-                                    {/* Username (if name exists) & Phone */}
+                                    {/* Contact Method */}
                                     <span className="text-xs flex items-center gap-2 mt-1">
-                                        {post.seller_name && post.contact_info && (
-                                            <span>@{post.contact_info.replace('@', '')}</span>
+                                        {post.contact_info ? (
+                                            <a
+                                                href={`https://t.me/${post.contact_info.replace('@', '')}`}
+                                                target="_blank"
+                                                className="text-blue-600 dark:text-blue-400 hover:underline"
+                                            >
+                                                @{post.contact_info.replace('@', '')}
+                                            </a>
+                                        ) : post.phone && (
+                                            <a
+                                                href={`sms:${post.phone}`}
+                                                className="text-purple-600 dark:text-purple-400 hover:underline"
+                                            >
+                                                📱 SMS Available
+                                            </a>
                                         )}
-                                        {post.seller_name && post.contact_info && post.phone && (
+                                        {post.contact_info && post.phone && (
                                             <span>•</span>
                                         )}
                                         {post.phone && (
-                                            <span>{post.phone}</span>
+                                            <a
+                                                href={`tel:${post.phone}`}
+                                                className="text-green-600 dark:text-green-400 hover:underline"
+                                            >
+                                                {post.phone}
+                                            </a>
                                         )}
                                     </span>
                                 </p>
@@ -286,66 +304,82 @@ const ProductDetail = () => {
                             </div>
 
                             {/* Write a review */}
-                            {!isOwner && (
-                                <div className="bg-gray-50 dark:bg-zinc-800 rounded-lg p-3 mb-4">
-                                    <p className="text-sm text-gray-500 mb-2">Rate this product</p>
-                                    <div className="flex gap-1 mb-2">
-                                        {[1, 2, 3, 4, 5].map(star => (
-                                            <button
-                                                key={star}
-                                                onClick={() => setNewRating(star)}
-                                                className="p-0.5"
-                                            >
-                                                <Star
-                                                    size={24}
-                                                    className={star <= newRating ? 'text-yellow-500 fill-yellow-500' : 'text-gray-300 dark:text-zinc-600'}
-                                                />
-                                            </button>
-                                        ))}
-                                    </div>
-                                    {newRating > 0 && (
-                                        <div className="flex gap-2">
-                                            <input
-                                                type="text"
-                                                value={newComment}
-                                                onChange={e => setNewComment(e.target.value)}
-                                                placeholder="Write a review (optional)"
-                                                className="flex-1 border dark:border-zinc-700 dark:bg-zinc-900 rounded-lg px-3 py-2 text-sm"
-                                            />
-                                            <button
-                                                disabled={submittingComment}
-                                                onClick={async () => {
-                                                    setSubmittingComment(true);
-                                                    try {
-                                                        const res = await api.post(`/posts/${id}/comments`, {
-                                                            rating: newRating,
-                                                            text: newComment || null
-                                                        });
-                                                        setComments([res.data, ...comments]);
-                                                        setNewRating(0);
-                                                        setNewComment('');
-                                                        // Update post stats
-                                                        setPost(prev => ({
-                                                            ...prev,
-                                                            comment_count: (prev.comment_count || 0) + 1,
-                                                            average_rating: comments.length > 0
-                                                                ? Math.round(((prev.average_rating * prev.comment_count) + newRating) / (prev.comment_count + 1) * 10) / 10
-                                                                : newRating
-                                                        }));
-                                                    } catch (e) {
-                                                        alert("Failed to submit review");
-                                                    } finally {
-                                                        setSubmittingComment(false);
-                                                    }
-                                                }}
-                                                className="bg-blue-500 text-white px-3 py-2 rounded-lg hover:bg-blue-600 disabled:opacity-50"
-                                            >
-                                                <Send size={16} />
-                                            </button>
+                            {!isOwner && (() => {
+                                // Check if user already has a review
+                                const tgUser = window.Telegram?.WebApp?.initDataUnsafe?.user;
+                                const userReview = tgUser ? comments.find(c => c.username === tgUser.username) : null;
+
+                                return (
+                                    <div className="bg-gray-50 dark:bg-zinc-800 rounded-lg p-3 mb-4">
+                                        <p className="text-sm text-gray-500 mb-2">
+                                            {userReview ? 'Update your rating' : 'Rate this product'}
+                                        </p>
+                                        <div className="flex gap-1 mb-2">
+                                            {[1, 2, 3, 4, 5].map(star => (
+                                                <button
+                                                    key={star}
+                                                    onClick={() => setNewRating(star)}
+                                                    className="p-0.5"
+                                                >
+                                                    <Star
+                                                        size={24}
+                                                        className={star <= newRating ? 'text-yellow-500 fill-yellow-500' : 'text-gray-300 dark:text-zinc-600'}
+                                                    />
+                                                </button>
+                                            ))}
                                         </div>
-                                    )}
-                                </div>
-                            )}
+                                        {newRating > 0 && (
+                                            <div className="flex gap-2">
+                                                <input
+                                                    type="text"
+                                                    value={newComment}
+                                                    onChange={e => setNewComment(e.target.value)}
+                                                    placeholder="Write a review (optional)"
+                                                    className="flex-1 border dark:border-zinc-700 dark:bg-zinc-900 rounded-lg px-3 py-2 text-sm"
+                                                />
+                                                <button
+                                                    disabled={submittingComment}
+                                                    onClick={async () => {
+                                                        setSubmittingComment(true);
+                                                        try {
+                                                            const res = await api.post(`/posts/${id}/comments`, {
+                                                                rating: newRating,
+                                                                text: newComment || null
+                                                            });
+
+                                                            // If updating, replace existing comment
+                                                            if (userReview) {
+                                                                setComments(comments.map(c => c.id === res.data.id ? res.data : c));
+                                                            } else {
+                                                                setComments([res.data, ...comments]);
+                                                            }
+
+                                                            setNewRating(0);
+                                                            setNewComment('');
+
+                                                            // Refetch post to get updated stats
+                                                            const updatedPost = await api.get(`/posts/${id}`);
+                                                            setPost(updatedPost.data);
+                                                        } catch (e) {
+                                                            alert("Failed to submit review");
+                                                        } finally {
+                                                            setSubmittingComment(false);
+                                                        }
+                                                    }}
+                                                    className="bg-blue-500 text-white px-3 py-2 rounded-lg hover:bg-blue-600 disabled:opacity-50"
+                                                >
+                                                    <Send size={16} />
+                                                </button>
+                                            </div>
+                                        )}
+                                        {userReview && newRating === 0 && (
+                                            <p className="text-xs text-gray-400 mt-2">
+                                                You rated this {userReview.rating} ⭐ - Click stars above to update
+                                            </p>
+                                        )}
+                                    </div>
+                                );
+                            })()}
 
                             {/* Comments list */}
                             {comments.length === 0 ? (
@@ -417,19 +451,25 @@ const ProductDetail = () => {
             {
                 !isEditing && (
                     <div className="fixed bottom-16 left-0 right-0 p-4 bg-white dark:bg-zinc-900 border-t border-gray-200 dark:border-zinc-800 flex gap-3">
-                        {post.contact_info && (
+                        {post.contact_info ? (
                             <a href={`https://t.me/${post.contact_info.replace('@', '').replace('https://t.me/', '')}`}
                                 target="_blank"
                                 className="flex-1 block text-center btn btn-primary py-3 text-lg bg-blue-500 hover:bg-blue-600"
                             >
-                                Chat
+                                💬 Chat
+                            </a>
+                        ) : post.phone && (
+                            <a href={`sms:${post.phone}`}
+                                className="flex-1 block text-center btn btn-primary py-3 text-lg bg-purple-500 hover:bg-purple-600"
+                            >
+                                💬 SMS
                             </a>
                         )}
                         {post.phone && (
                             <a href={`tel:${post.phone}`}
                                 className="flex-1 block text-center btn btn-primary py-3 text-lg bg-green-500 hover:bg-green-600"
                             >
-                                Call
+                                📞 Call
                             </a>
                         )}
                     </div>

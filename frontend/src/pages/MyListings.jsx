@@ -71,7 +71,7 @@ const MyListings = () => {
             {/* Create FAB */}
             <button
                 onClick={() => navigate('/create')}
-                className="fixed bottom-6 right-6 bg-blue-600 text-white p-4 rounded-full shadow-lg hover:bg-blue-700 transition-all z-40"
+                className="fixed bottom-20 right-6 bg-blue-600 text-white p-4 rounded-full shadow-lg hover:bg-blue-700 transition-all z-50"
             >
                 <Plus size={24} />
             </button>

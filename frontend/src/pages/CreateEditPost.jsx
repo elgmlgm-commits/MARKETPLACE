@@ -213,10 +213,6 @@ const CreateEditPost = () => {
             alert("Please fill all required fields (Title, Price, Category, Images, Phone).");
             return;
         }
-        if (images.length < 3) {
-            alert("Please upload at least 3 images.");
-            return;
-        }
         if (images.length > 10) {
             alert("Maximum 10 images allowed.");
             return;

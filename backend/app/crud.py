@@ -326,6 +326,21 @@ def toggle_payment_exempt(db: Session, user_id: int):
 
 # Comments
 def create_comment(db: Session, post_id: int, user_id: int, rating: int, text: str = None):
+    # Check if user already rated this post
+    existing = db.query(models.Comment).filter(
+        models.Comment.post_id == post_id,
+        models.Comment.user_id == user_id
+    ).first()
+
+    if existing:
+        # Update existing rating instead of creating new one
+        existing.rating = rating
+        existing.text = text
+        db.commit()
+        db.refresh(existing)
+        return existing
+
+    # Create new comment
     comment = models.Comment(post_id=post_id, user_id=user_id, rating=rating, text=text)
     db.add(comment)
     db.commit()

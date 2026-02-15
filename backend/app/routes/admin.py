@@ -78,39 +78,79 @@ async def _send_approve_notifications(post_id: int, post_data: dict):
     if not web_app_url or "localhost" in web_app_url:
         web_app_url = "https://marketplace-three-umber.vercel.app"
 
-    first_img = post_data["images"][0] if post_data["images"] else None
+    images = post_data["images"]
+    valid_images = [img for img in images if img and not img.startswith("/")]
 
     async with httpx.AsyncClient(timeout=30.0) as client:
         # --- Channel Broadcast ---
         try:
             channel_id = settings.CHANNEL_ID
             if channel_id:
+                # Get seller info from database to check username
+                try:
+                    from .. import models
+                    notify_db = SessionLocal()
+                    post_obj = notify_db.query(models.Post).filter(models.Post.id == post_id).first()
+                    seller_username = post_obj.contact_info if post_obj else None
+                    notify_db.close()
+                except Exception:
+                    seller_username = None
+
+                # Build contact line
+                contact_line = ""
+                if seller_username:
+                    contact_line = f"💬 Telegram: @{seller_username}\n"
+                else:
+                    contact_line = f"💬 Contact via SMS\n"
+                contact_line += f"📞 Phone: {post_data['phone']}\n"
+
                 caption = (
                     f"✨ <b>New Arrival!</b>\n\n"
                     f"📦 <b>{post_data['title']}</b>\n"
                     f"💰 {post_data['price']} ETB\n"
                     f"📂 {post_data['category_name']}\n\n"
                     f"<i>{post_data['description']}...</i>\n\n"
-                    f"📞 Contact: {post_data['phone']}\n"
+                    f"{contact_line}"
                 )
                 kb = json.dumps({"inline_keyboard": [[
                     {"text": "🛍️ Buy Now", "web_app": {"url": f"{web_app_url}/product/{post_id}"}}
                 ]]})
 
-                payload = {
-                    "chat_id": channel_id,
-                    "caption": caption,
-                    "parse_mode": "HTML",
-                    "reply_markup": kb
-                }
+                if valid_images:
+                    # Send all images as media group (album) for full screen viewing
+                    media = []
+                    for idx, img_url in enumerate(valid_images[:10]):  # Max 10 images
+                        media_item = {
+                            "type": "photo",
+                            "media": img_url
+                        }
+                        if idx == 0:
+                            # First image gets the caption
+                            media_item["caption"] = caption
+                            media_item["parse_mode"] = "HTML"
+                        media.append(media_item)
 
-                if first_img and not first_img.startswith("/"):
-                    payload["photo"] = first_img
-                    await client.post(f"{api_base}/sendPhoto", json=payload)
+                    # Send media group
+                    await client.post(f"{api_base}/sendMediaGroup", json={
+                        "chat_id": channel_id,
+                        "media": media
+                    })
+
+                    # Send Buy button in separate message
+                    await client.post(f"{api_base}/sendMessage", json={
+                        "chat_id": channel_id,
+                        "text": f"⬆️ <b>{post_data['title']}</b> - {post_data['price']} ETB",
+                        "parse_mode": "HTML",
+                        "reply_markup": kb
+                    })
                 else:
-                    payload["text"] = caption
-                    del payload["caption"]
-                    await client.post(f"{api_base}/sendMessage", json=payload)
+                    # No images, send text only
+                    await client.post(f"{api_base}/sendMessage", json={
+                        "chat_id": channel_id,
+                        "text": caption,
+                        "parse_mode": "HTML",
+                        "reply_markup": kb
+                    })
         except Exception as e:
             print(f"Channel Broadcast Failed: {e}")
 
@@ -125,11 +165,30 @@ async def _send_approve_notifications(post_id: int, post_data: dict):
             return
 
         timestamp = int(time.time())
+
+        # Get seller username for contact info
+        try:
+            from .. import models
+            notify_db = SessionLocal()
+            post_obj = notify_db.query(models.Post).filter(models.Post.id == post_id).first()
+            seller_username = post_obj.contact_info if post_obj else None
+            notify_db.close()
+        except Exception:
+            seller_username = None
+
+        # Build contact hint
+        contact_hint = ""
+        if seller_username:
+            contact_hint = f"\n💬 Chat with @{seller_username}"
+        else:
+            contact_hint = f"\n💬 Contact via SMS: {post_data['phone']}"
+
         user_caption = (
             f"🆕 <b>New Listing Available!</b>\n\n"
             f"📦 <b>{post_data['title']}</b>\n"
             f"💰 {post_data['price']} ETB\n"
-            f"📂 Category: {post_data['category_name']}\n\n"
+            f"📂 Category: {post_data['category_name']}"
+            f"{contact_hint}\n\n"
             f"Tap below to view details!"
         )
         kb = json.dumps({"inline_keyboard": [
@@ -142,19 +201,41 @@ async def _send_approve_notifications(post_id: int, post_data: dict):
 
         for user in all_users:
             try:
-                payload = {
-                    "chat_id": user.telegram_id,
-                    "parse_mode": "HTML",
-                    "reply_markup": kb
-                }
+                if valid_images:
+                    # Send all images as media group (album) for full screen viewing
+                    media = []
+                    for idx, img_url in enumerate(valid_images[:10]):  # Max 10 images
+                        media_item = {
+                            "type": "photo",
+                            "media": img_url
+                        }
+                        if idx == 0:
+                            # First image gets the caption
+                            media_item["caption"] = user_caption
+                            media_item["parse_mode"] = "HTML"
+                        media.append(media_item)
 
-                if first_img and not first_img.startswith("/"):
-                    payload["photo"] = first_img
-                    payload["caption"] = user_caption
-                    await client.post(f"{api_base}/sendPhoto", json=payload)
+                    # Send media group
+                    await client.post(f"{api_base}/sendMediaGroup", json={
+                        "chat_id": user.telegram_id,
+                        "media": media
+                    })
+
+                    # Send action buttons in separate message
+                    await client.post(f"{api_base}/sendMessage", json={
+                        "chat_id": user.telegram_id,
+                        "text": f"⬆️ <b>{post_data['title']}</b> - {post_data['price']} ETB",
+                        "parse_mode": "HTML",
+                        "reply_markup": kb
+                    })
                 else:
-                    payload["text"] = user_caption
-                    await client.post(f"{api_base}/sendMessage", json=payload)
+                    # No images, send text only
+                    await client.post(f"{api_base}/sendMessage", json={
+                        "chat_id": user.telegram_id,
+                        "text": user_caption,
+                        "parse_mode": "HTML",
+                        "reply_markup": kb
+                    })
 
                 success_count += 1
             except Exception as user_error:

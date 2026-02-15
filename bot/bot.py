@@ -256,7 +256,7 @@ async def description(update: Update, context: ContextTypes.DEFAULT_TYPE):
     
     reply_markup = ReplyKeyboardMarkup([["✅ Done"]], resize_keyboard=True, one_time_keyboard=True)
     await update.message.reply_text(
-        "Upload images of the item (3-10 images required).\n\n💡 <b>Tip:</b> You can select multiple images at once from your gallery!",
+        "Upload images of the item (at least 1 image, up to 10 images).\n\n💡 <b>Tip:</b> You can select multiple images at once from your gallery!",
         reply_markup=reply_markup,
         parse_mode="HTML"
     )
@@ -310,9 +310,9 @@ async def images(update: Update, context: ContextTypes.DEFAULT_TYPE):
 async def images_done(update: Update, context: ContextTypes.DEFAULT_TYPE):
     image_count = len(context.user_data.get('images', []))
 
-    if image_count < 3:
+    if image_count < 1:
         reply_markup = ReplyKeyboardMarkup([["✅ Done"]], resize_keyboard=True, one_time_keyboard=True)
-        await update.message.reply_text(f"⚠️ You must upload at least 3 images. Currently: {image_count}/3", reply_markup=reply_markup)
+        await update.message.reply_text(f"⚠️ You must upload at least 1 image. Currently: {image_count}", reply_markup=reply_markup)
         return IMAGES
 
     # Keep persistent keyboard visible
