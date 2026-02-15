@@ -272,7 +272,19 @@ async def images(update: Update, context: ContextTypes.DEFAULT_TYPE):
         count = len(context.user_data['images'])
 
         if count >= 10:
-            await update.message.reply_text(f"✅ {count}/10 Images received. Maximum reached.\nEnter Telegram Username (start with @) or send /skip:", reply_markup=ReplyKeyboardRemove())
+            # Keep persistent keyboard visible
+            web_app_url = os.getenv("FRONTEND_URL", "http://localhost:5173")
+            kb_buttons = []
+            if web_app_url.startswith("https"):
+                kb_buttons.append([
+                    KeyboardButton("🛍️ Buy", web_app=WebAppInfo(url=web_app_url)),
+                    KeyboardButton("➕ Sell", web_app=WebAppInfo(url=f"{web_app_url}/create"))
+                ])
+            persistent_kb = ReplyKeyboardMarkup(kb_buttons, resize_keyboard=True, is_persistent=True) if kb_buttons else None
+            await update.message.reply_text(
+                f"✅ {count}/10 Images received. Maximum reached.\nEnter Telegram Username (start with @) or send /skip:",
+                reply_markup=persistent_kb
+            )
             return USERNAME
         else:
             await update.message.reply_text(f"📸 Image {count}/10 received.\nSend another or press '✅ Done'.", reply_markup=reply_markup)
@@ -291,7 +303,19 @@ async def images_done(update: Update, context: ContextTypes.DEFAULT_TYPE):
         await update.message.reply_text(f"⚠️ You must upload at least 3 images. Currently: {image_count}/3", reply_markup=reply_markup)
         return IMAGES
 
-    await update.message.reply_text(f"✅ {image_count} images saved.\nEnter Telegram Username (start with @) or send /skip:", reply_markup=ReplyKeyboardRemove())
+    # Keep persistent keyboard visible
+    web_app_url = os.getenv("FRONTEND_URL", "http://localhost:5173")
+    kb_buttons = []
+    if web_app_url.startswith("https"):
+        kb_buttons.append([
+            KeyboardButton("🛍️ Buy", web_app=WebAppInfo(url=web_app_url)),
+            KeyboardButton("➕ Sell", web_app=WebAppInfo(url=f"{web_app_url}/create"))
+        ])
+    persistent_kb = ReplyKeyboardMarkup(kb_buttons, resize_keyboard=True, is_persistent=True) if kb_buttons else None
+    await update.message.reply_text(
+        f"✅ {image_count} images saved.\nEnter Telegram Username (start with @) or send /skip:",
+        reply_markup=persistent_kb
+    )
     return USERNAME
 
 async def username_state(update: Update, context: ContextTypes.DEFAULT_TYPE):
