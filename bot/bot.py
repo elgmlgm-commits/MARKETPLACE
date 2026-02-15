@@ -507,33 +507,53 @@ async def _submit_post(update: Update, context: ContextTypes.DEFAULT_TYPE):
                      post_resp = await resp.json()
                      post_id = post_resp['id']
 
-                     # Notify Admins
+                     # Notify Admins with full screen image gallery
                      for admin_id in ADMIN_IDS:
+                         price_type = "Negotiable 💬" if context.user_data.get('is_negotiable', False) else "Fixed"
                          caption = (
-                             f"🆕 New Submission #{post_id}\n"
+                             f"🆕 <b>New Submission #{post_id}</b>\n\n"
                              f"📦 <b>{context.user_data['title']}</b>\n"
-                             f"💰 {context.user_data['price']} ETB\n"
-                             f"👤 @{username}\n\n"
-                             "<i>Review this post.</i>"
+                             f"💰 {context.user_data['price']} ETB ({price_type})\n"
+                             f"👤 @{username}\n"
+                             f"📱 {context.user_data.get('phone', 'N/A')}\n\n"
+                             f"📝 {context.user_data['description'][:100]}{'...' if len(context.user_data['description']) > 100 else ''}\n\n"
+                             "<i>Review this listing:</i>"
                          )
                          keyboard = [
                              [
                                  InlineKeyboardButton("✅ Approve", callback_data=f"approve_{post_id}"),
                                  InlineKeyboardButton("❌ Reject", callback_data=f"reject_{post_id}")
-                             ]
+                             ],
+                             [InlineKeyboardButton("🔍 View Full Details", web_app=WebAppInfo(url=f"{os.getenv('FRONTEND_URL')}/product/{post_id}"))]
                          ]
 
                          try:
-                             product_file_id = context.user_data.get('images', [])[0] if context.user_data.get('images') else None
+                             product_images = context.user_data.get('images', [])
 
-                             if product_file_id:
-                                  await context.bot.send_photo(
-                                      chat_id=admin_id,
-                                      photo=product_file_id,
-                                      caption=caption,
-                                      parse_mode="HTML",
-                                      reply_markup=InlineKeyboardMarkup(keyboard)
-                                  )
+                             if product_images:
+                                 # Send all images as media group (album) for full screen viewing
+                                 from telegram import InputMediaPhoto
+                                 media_group = []
+
+                                 for idx, img_id in enumerate(product_images[:10]):  # Max 10 images
+                                     if idx == 0:
+                                         # First image gets the caption
+                                         media_group.append(InputMediaPhoto(media=img_id, caption=caption, parse_mode="HTML"))
+                                     else:
+                                         media_group.append(InputMediaPhoto(media=img_id))
+
+                                 # Send album
+                                 await context.bot.send_media_group(
+                                     chat_id=admin_id,
+                                     media=media_group
+                                 )
+
+                                 # Send approval buttons in separate message
+                                 await context.bot.send_message(
+                                     chat_id=admin_id,
+                                     text=f"⬆️ Review Listing #{post_id}",
+                                     reply_markup=InlineKeyboardMarkup(keyboard)
+                                 )
                              else:
                                   await context.bot.send_message(
                                       chat_id=admin_id,
