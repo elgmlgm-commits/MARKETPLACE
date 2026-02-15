@@ -15,6 +15,7 @@ const CreateEditPost = () => {
     // Form State
     const [title, setTitle] = useState("");
     const [price, setPrice] = useState("");
+    const [isNegotiable, setIsNegotiable] = useState(false);
     const [description, setDescription] = useState("");
     const [categoryId, setCategoryId] = useState("");
     const [phone, setPhone] = useState("");
@@ -53,6 +54,7 @@ const CreateEditPost = () => {
                     const p = postRes.data;
                     setTitle(p.title);
                     setPrice(p.price);
+                    setIsNegotiable(p.is_negotiable || false);
                     setDescription(p.description);
                     setCategoryId(p.category_id);
                     setPhone(p.phone || "");
@@ -226,6 +228,7 @@ const CreateEditPost = () => {
         const payload = {
             title,
             price: parseFloat(price),
+            is_negotiable: isNegotiable,
             description,
             category_id: parseInt(categoryId),
             phone,
@@ -369,6 +372,37 @@ const CreateEditPost = () => {
                 <div>
                     <label className="block text-sm font-medium mb-1">Price (ETB) *</label>
                     <input type="number" value={price} onChange={e => setPrice(e.target.value)} className="w-full p-3 rounded-xl bg-gray-100 dark:bg-zinc-800 border-none focus:ring-2 ring-blue-500" placeholder="0.00" required />
+                </div>
+
+                {/* Price Type */}
+                <div>
+                    <label className="block text-sm font-medium mb-2">Price Type *</label>
+                    <div className="flex gap-3">
+                        <button
+                            type="button"
+                            onClick={() => setIsNegotiable(false)}
+                            className={`flex-1 p-3 rounded-xl border-2 transition-all ${
+                                !isNegotiable
+                                    ? 'border-blue-500 bg-blue-50 dark:bg-blue-900/20 text-blue-700 dark:text-blue-300'
+                                    : 'border-gray-200 dark:border-zinc-700 bg-gray-50 dark:bg-zinc-800'
+                            }`}
+                        >
+                            <div className="font-medium">Fixed Price</div>
+                            <div className="text-xs mt-1 opacity-70">Non-negotiable</div>
+                        </button>
+                        <button
+                            type="button"
+                            onClick={() => setIsNegotiable(true)}
+                            className={`flex-1 p-3 rounded-xl border-2 transition-all ${
+                                isNegotiable
+                                    ? 'border-blue-500 bg-blue-50 dark:bg-blue-900/20 text-blue-700 dark:text-blue-300'
+                                    : 'border-gray-200 dark:border-zinc-700 bg-gray-50 dark:bg-zinc-800'
+                            }`}
+                        >
+                            <div className="font-medium">Negotiable</div>
+                            <div className="text-xs mt-1 opacity-70">Open to offers</div>
+                        </button>
+                    </div>
                 </div>
 
                 {/* Description */}

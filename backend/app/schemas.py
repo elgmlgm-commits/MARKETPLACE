@@ -60,6 +60,7 @@ class Payment(PaymentBase):
 class PostBase(BaseModel):
     title: str
     price: float
+    is_negotiable: bool = False
     description: str
     images: List[str]
     contact_info: str
@@ -73,6 +74,7 @@ class PostCreate(PostBase):
 class PostUpdate(BaseModel):
     title: Optional[str] = None
     price: Optional[float] = None
+    is_negotiable: Optional[bool] = None
     description: Optional[str] = None
     contact_info: Optional[str] = None
     seller_name: Optional[str] = None

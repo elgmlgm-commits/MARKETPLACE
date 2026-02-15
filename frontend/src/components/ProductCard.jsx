@@ -57,7 +57,14 @@ const ProductCard = ({ post, onFavoriteToggle }) => {
             <div className="p-3">
                 <h3 className="font-semibold truncate">{post.title}</h3>
                 <div className="flex items-center justify-between mt-1">
-                    <p className="text-blue-600 dark:text-blue-400 font-bold">{post.price} ETB</p>
+                    <div className="flex items-center gap-1.5">
+                        <p className="text-blue-600 dark:text-blue-400 font-bold">{post.price} ETB</p>
+                        {post.is_negotiable && (
+                            <span className="px-1.5 py-0.5 bg-green-100 dark:bg-green-900/30 text-green-700 dark:text-green-400 text-[10px] font-medium rounded">
+                                Negotiable
+                            </span>
+                        )}
+                    </div>
                     {post.average_rating > 0 && (
                         <div className="flex items-center gap-0.5 text-xs text-gray-500">
                             <Star size={12} className="text-yellow-500 fill-yellow-500" />

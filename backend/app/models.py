@@ -33,6 +33,7 @@ class Post(Base):
     category_id = Column(Integer, ForeignKey("categories.id"))
     title = Column(String)
     price = Column(Float)
+    is_negotiable = Column(Boolean, default=False)
     description = Column(Text)
     images = Column(JSON) # List of image URLs/File IDs
     contact_info = Column(String)

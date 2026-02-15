@@ -262,6 +262,18 @@ def migrate_payment_exempt():
         except Exception as e:
             return {"message": f"Migration failed (maybe column exists): {e}"}
 
+@app.get("/migrate_negotiable")
+def migrate_negotiable():
+    from sqlalchemy import text
+    from .database import engine
+    with engine.connect() as conn:
+        try:
+            conn.execute(text("ALTER TABLE posts ADD COLUMN is_negotiable BOOLEAN DEFAULT FALSE"))
+            conn.commit()
+            return {"message": "Migration successful: Added is_negotiable column"}
+        except Exception as e:
+            return {"message": f"Migration failed (maybe column exists): {e}"}
+
 @app.get("/seed_settings")
 def seed_settings():
     from .database import SessionLocal

@@ -19,7 +19,7 @@ ADMIN_IDS = [int(x.strip()) for x in os.getenv("ADMIN_IDS", "").split(",") if x.
 CHANNEL_ID = os.getenv("CHANNEL_ID")
 
 # States
-CATEGORY, TITLE, PRICE, DESCRIPTION, IMAGES, USERNAME, PHONE, PAYMENT, MANAGE_LISTINGS = range(9)
+CATEGORY, TITLE, PRICE, PRICE_TYPE, DESCRIPTION, IMAGES, USERNAME, PHONE, PAYMENT, MANAGE_LISTINGS = range(10)
 
 async def start(update: Update, context: ContextTypes.DEFAULT_TYPE):
     """/start command"""
@@ -207,11 +207,36 @@ async def price(update: Update, context: ContextTypes.DEFAULT_TYPE):
     try:
         price = float(update.message.text)
         context.user_data['price'] = price
-        await update.message.reply_text("Enter Description:")
-        return DESCRIPTION
+
+        # Ask about price type
+        keyboard = [
+            [InlineKeyboardButton("Fixed Price", callback_data="PRICE_FIXED")],
+            [InlineKeyboardButton("Negotiable", callback_data="PRICE_NEGOTIABLE")]
+        ]
+        reply_markup = InlineKeyboardMarkup(keyboard)
+        await update.message.reply_text(
+            "Is this price negotiable?",
+            reply_markup=reply_markup
+        )
+        return PRICE_TYPE
     except ValueError:
         await update.message.reply_text("Invalid price. Please enter a number.")
         return PRICE
+
+async def price_type(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    query = update.callback_query
+    await query.answer()
+
+    # Store the choice
+    if query.data == "PRICE_NEGOTIABLE":
+        context.user_data['is_negotiable'] = True
+        await query.edit_message_text("Price set as: Negotiable ✅")
+    else:
+        context.user_data['is_negotiable'] = False
+        await query.edit_message_text("Price set as: Fixed Price ✅")
+
+    await query.message.reply_text("Enter Description:")
+    return DESCRIPTION
 
 async def description(update: Update, context: ContextTypes.DEFAULT_TYPE):
     context.user_data['description'] = update.message.text
@@ -437,6 +462,7 @@ async def _submit_post(update: Update, context: ContextTypes.DEFAULT_TYPE):
         post_data_json = {
             "title": context.user_data['title'],
             "price": context.user_data['price'],
+            "is_negotiable": context.user_data.get('is_negotiable', False),
             "description": context.user_data['description'],
             "images": product_image_urls,
             "contact_info": context.user_data['contact_info'],
@@ -760,6 +786,7 @@ def main():
             CATEGORY: [CallbackQueryHandler(category_callback)],
             TITLE: [MessageHandler(filters.TEXT & ~filters.COMMAND, title)],
             PRICE: [MessageHandler(filters.TEXT & ~filters.COMMAND, price)],
+            PRICE_TYPE: [CallbackQueryHandler(price_type)],
             DESCRIPTION: [MessageHandler(filters.TEXT & ~filters.COMMAND, description)],
             IMAGES: [
                 MessageHandler(filters.Regex("^✅ Done$"), images_done),

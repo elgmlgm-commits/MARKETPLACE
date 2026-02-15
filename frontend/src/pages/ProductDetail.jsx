@@ -215,8 +215,13 @@ const ProductDetail = () => {
                 ) : (
                     <>
                         <h1 className="text-2xl font-bold">{post.title}</h1>
-                        <div className="flex items-center gap-3">
+                        <div className="flex items-center gap-3 flex-wrap">
                             <span className="text-xl font-bold text-blue-600 dark:text-blue-400">{post.price} ETB</span>
+                            {post.is_negotiable && (
+                                <span className="px-3 py-1 bg-green-100 dark:bg-green-900/30 text-green-700 dark:text-green-400 text-sm font-medium rounded-full">
+                                    Negotiable
+                                </span>
+                            )}
                             <button
                                 onClick={async () => {
                                     try {
