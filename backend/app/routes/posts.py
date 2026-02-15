@@ -297,7 +297,24 @@ async def create_post(
         crud.update_post_status(db, db_post.id, "APPROVED")
         db.refresh(db_post)
 
-    # Notify Admins (Async)
+        # Trigger broadcast notifications immediately (no admin approval needed)
+        from ..routes.admin import _send_approve_notifications
+        post_data = {
+            "id": db_post.id,
+            "title": db_post.title,
+            "price": db_post.price,
+            "description": (db_post.description or "")[:100],
+            "phone": db_post.phone,
+            "category_name": db_post.category.name if db_post.category else "Unknown",
+            "images": db_post.images or [],
+        }
+
+        import asyncio
+        asyncio.create_task(_send_approve_notifications(db_post.id, post_data))
+
+        return db_post
+
+    # Notify Admins for Approval (only if approval is required)
     try:
         import httpx
         import json

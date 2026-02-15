@@ -341,7 +341,7 @@ const CreateEditPost = () => {
                             <label className="w-24 h-24 flex flex-col items-center justify-center border-2 border-dashed border-gray-300 rounded-lg cursor-pointer hover:bg-gray-50 dark:hover:bg-zinc-800">
                                 <Upload size={24} className="text-gray-400" />
                                 <span className="text-xs text-gray-400 mt-1">Add Photo</span>
-                                <input type="file" multiple accept="image/*" onChange={handleImageUpload} className="hidden" />
+                                <input type="file" multiple accept="image/*" capture="environment" onChange={handleImageUpload} className="hidden" />
                             </label>
                         )}
                     </div>
@@ -475,7 +475,7 @@ const CreateEditPost = () => {
                                     <Upload size={24} />
                                 </div>
                                 <span className="text-blue-600 font-medium">Upload Screenshot</span>
-                                <input type="file" accept="image/*" onChange={handlePaymentUpload} disabled={isEdit} className="hidden" />
+                                <input type="file" accept="image/*" capture="environment" onChange={handlePaymentUpload} disabled={isEdit} className="hidden" />
                             </label>
                         )}
                     </div>
