@@ -147,11 +147,8 @@ const Home = () => {
 
     return (
         <div className="p-4 max-w-lg mx-auto">
-            <header className="sticky top-0 z-50 mb-4 flex items-center justify-between bg-white/90 dark:bg-black/90 backdrop-blur-md py-3 -mx-4 px-4 shadow-sm border-b dark:border-zinc-800 transition-all">
-                <img src="/logo.jpeg" alt="Shoptera Logo" className="h-12 w-auto" />
-                <button onClick={handleRefresh} disabled={refreshing} className="p-2 rounded-full hover:bg-gray-200 dark:hover:bg-zinc-800">
-                    <RefreshCw size={18} className={refreshing ? 'animate-spin' : ''} />
-                </button>
+            <header className="sticky top-0 z-50 mb-4 flex items-center justify-center bg-white/90 dark:bg-black/90 backdrop-blur-md py-4 -mx-4 px-4 shadow-sm border-b dark:border-zinc-800 transition-all">
+                <img src="/logo.jpeg" alt="Shoptera Logo" className="h-20 w-auto object-contain" />
             </header>
 
             {/* Search Bar */}
