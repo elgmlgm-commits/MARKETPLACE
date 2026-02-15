@@ -40,7 +40,7 @@ const ProductCard = ({ post, onFavoriteToggle }) => {
         <Link to={`/product/${post.id}`} className="card block hover:no-underline p-0 overflow-hidden group relative">
             <div className="aspect-square bg-gray-200 dark:bg-zinc-800 relative">
                 {imageUrl ? (
-                    <img src={imageUrl} alt={post.title} className="w-full h-full object-cover group-hover:scale-105 transition-transform" />
+                    <img src={imageUrl} alt={post.title} className="w-full h-full object-cover group-hover:scale-105 transition-transform" loading="lazy" />
                 ) : (
                     <div className="flex items-center justify-center h-full text-gray-400">No Image</div>
                 )}

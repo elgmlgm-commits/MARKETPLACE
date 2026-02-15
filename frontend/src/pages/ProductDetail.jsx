@@ -171,6 +171,7 @@ const ProductDetail = () => {
                                 className="w-full h-full object-cover flex-shrink-0"
                                 alt={`Product ${idx + 1}`}
                                 draggable={false}
+                                loading={idx === 0 ? "eager" : "lazy"}
                             />
                         )) : (
                             <div className="w-full h-full flex items-center justify-center text-gray-400">No Image</div>

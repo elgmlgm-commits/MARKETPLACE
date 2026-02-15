@@ -18,9 +18,7 @@ function DeepLinkHandler() {
     // Initialize Telegram WebApp
     if (window.Telegram?.WebApp) {
       window.Telegram.WebApp.ready();
-      window.Telegram.WebApp.expand();
-      // Request full screen on newer Telegram clients (v8.0+)
-      try { window.Telegram.WebApp.requestFullscreen?.(); } catch {}
+      // Note: expand() and requestFullscreen() removed to keep compact mode
       // Disable vertical swipe to close so users can scroll freely
       try { window.Telegram.WebApp.disableVerticalSwipes?.(); } catch {}
 

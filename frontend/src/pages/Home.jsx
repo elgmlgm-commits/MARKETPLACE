@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import api from '../lib/api';
 import ProductCard from '../components/ProductCard';
 
-import { Search, SlidersHorizontal, RefreshCw, ChevronDown, ChevronRight, X, Grid3X3 } from 'lucide-react';
+import { Search, SlidersHorizontal, RefreshCw, ChevronDown, ChevronRight, X, Grid3X3, Star } from 'lucide-react';
 
 const Home = () => {
     const navigate = useNavigate();
@@ -20,6 +20,7 @@ const Home = () => {
     const [showFilters, setShowFilters] = useState(false);
     const [priceRange, setPriceRange] = useState({ min: "", max: "" });
     const [dateFilter, setDateFilter] = useState("all"); // all, today, week, month
+    const [minRating, setMinRating] = useState(0); // 0 = all, 1-5 = minimum rating
 
     // Debounce Logic
     useEffect(() => {
@@ -219,6 +220,32 @@ const Home = () => {
                             ))}
                         </div>
                     </div>
+
+                    <div className="pt-2">
+                        <span className="text-sm font-semibold text-gray-700 dark:text-gray-300">Minimum Rating</span>
+                        <div className="flex gap-1 mt-2">
+                            {[0, 1, 2, 3, 4, 5].map(rating => (
+                                <button
+                                    key={rating}
+                                    onClick={() => setMinRating(rating)}
+                                    className={`flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-medium transition-colors ${
+                                        minRating === rating
+                                            ? 'bg-yellow-500 text-white'
+                                            : 'bg-white dark:bg-zinc-800 text-gray-600 dark:text-gray-300 border hover:bg-gray-50'
+                                    }`}
+                                >
+                                    {rating === 0 ? (
+                                        'All'
+                                    ) : (
+                                        <>
+                                            <Star size={12} className="fill-current" />
+                                            {rating}+
+                                        </>
+                                    )}
+                                </button>
+                            ))}
+                        </div>
+                    </div>
                 </div>
             )}
 
@@ -341,15 +368,18 @@ const Home = () => {
                     </div>
                 ) : (
                     <div className="grid grid-cols-2 gap-4 mt-2">
-                        {posts.map(post => (
-                            <ProductCard key={post.id} post={post} />
-                        ))}
+                        {posts
+                            .filter(post => minRating === 0 || (post.average_rating || 0) >= minRating)
+                            .map(post => (
+                                <ProductCard key={post.id} post={post} />
+                            ))
+                        }
                     </div>
                 )
             }
 
             {
-                posts.length === 0 && !loading && (
+                posts.filter(post => minRating === 0 || (post.average_rating || 0) >= minRating).length === 0 && !loading && (
                     <div className="text-center py-10 text-gray-500">
                         No items found matching your filters.
                     </div>

@@ -97,6 +97,59 @@ const CreateEditPost = () => {
         }
     }, [id, isEdit]);
 
+    // Image compression helper - maintains quality while reducing file size
+    const compressImage = (file, maxWidth = 1920, maxHeight = 1920, quality = 0.85) => {
+        return new Promise((resolve, reject) => {
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                const img = new Image();
+                img.onload = () => {
+                    const canvas = document.createElement('canvas');
+                    let width = img.width;
+                    let height = img.height;
+
+                    // Calculate new dimensions while maintaining aspect ratio
+                    if (width > maxWidth || height > maxHeight) {
+                        const ratio = Math.min(maxWidth / width, maxHeight / height);
+                        width *= ratio;
+                        height *= ratio;
+                    }
+
+                    canvas.width = width;
+                    canvas.height = height;
+                    const ctx = canvas.getContext('2d');
+
+                    // Use high-quality image smoothing
+                    ctx.imageSmoothingEnabled = true;
+                    ctx.imageSmoothingQuality = 'high';
+                    ctx.drawImage(img, 0, 0, width, height);
+
+                    // Convert to Blob with quality setting
+                    canvas.toBlob(
+                        (blob) => {
+                            if (blob) {
+                                // Create a new File object with the compressed image
+                                const compressedFile = new File([blob], file.name, {
+                                    type: 'image/jpeg',
+                                    lastModified: Date.now(),
+                                });
+                                resolve(compressedFile);
+                            } else {
+                                reject(new Error('Canvas to Blob conversion failed'));
+                            }
+                        },
+                        'image/jpeg',
+                        quality
+                    );
+                };
+                img.onerror = reject;
+                img.src = e.target.result;
+            };
+            reader.onerror = reject;
+            reader.readAsDataURL(file);
+        });
+    };
+
     const handleImageUpload = async (e) => {
         const files = Array.from(e.target.files);
         if (files.length === 0) return;
@@ -105,8 +158,11 @@ const CreateEditPost = () => {
         try {
             const newImages = [];
             for (const file of files) {
+                // Compress image before upload
+                const compressedFile = await compressImage(file);
+
                 const formData = new FormData();
-                formData.append('file', file);
+                formData.append('file', compressedFile);
 
                 const res = await api.post('/upload/', formData, {
                     headers: { 'Content-Type': 'multipart/form-data' }
@@ -131,8 +187,11 @@ const CreateEditPost = () => {
         if (!file) return;
 
         try {
+            // Compress image before upload
+            const compressedFile = await compressImage(file);
+
             const formData = new FormData();
-            formData.append('file', file);
+            formData.append('file', compressedFile);
 
             const res = await api.post('/upload/', formData, {
                 headers: { 'Content-Type': 'multipart/form-data' }
