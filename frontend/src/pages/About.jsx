@@ -4,9 +4,7 @@ import { ArrowLeft, MessageCircle, Shield, ShoppingBag, Users } from 'lucide-rea
 
 const About = () => {
     const navigate = useNavigate();
-    // TODO: Replace with your actual Telegram username (e.g., 'yourusername' without @)
-    // Note: Phone numbers/IDs like '8159567842' won't work - must be a username
-    const TELEGRAM_CONTACT_ID = 'yourusername'; // Change this to your real username
+    const TELEGRAM_CONTACT_ID = 'Stackwisesupport';
 
     const handleContact = () => {
         window.open(`https://t.me/${TELEGRAM_CONTACT_ID}`, '_blank');
