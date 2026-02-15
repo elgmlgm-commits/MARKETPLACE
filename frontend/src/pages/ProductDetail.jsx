@@ -1,7 +1,7 @@
 import React, { useEffect, useState, useRef, useCallback } from 'react';
 import { useParams, Link, useNavigate } from 'react-router-dom';
 import api, { API_URL } from '../lib/api';
-import { ArrowLeft, User, Edit, Heart } from 'lucide-react';
+import { ArrowLeft, User, Edit, Heart, Star, Trash2, Send } from 'lucide-react';
 import ProductCard from '../components/ProductCard';
 
 const ProductDetail = () => {
@@ -18,6 +18,12 @@ const ProductDetail = () => {
     const [formData, setFormData] = useState({});
 
     const [morePosts, setMorePosts] = useState([]);
+
+    // Comments & Rating
+    const [comments, setComments] = useState([]);
+    const [newRating, setNewRating] = useState(0);
+    const [newComment, setNewComment] = useState('');
+    const [submittingComment, setSubmittingComment] = useState(false);
 
     // Swipe handling — hooks must be before any early returns
     const touchStartX = useRef(0);
@@ -65,6 +71,14 @@ const ProductDetail = () => {
                 const tgUser = window.Telegram?.WebApp?.initDataUnsafe?.user;
                 if (tgUser && res.data.seller?.telegram_id === tgUser.id) {
                     setIsOwner(true);
+                }
+
+                // Fetch comments
+                try {
+                    const commentsRes = await api.get(`/posts/${id}/comments`);
+                    setComments(commentsRes.data);
+                } catch (err) {
+                    console.error("Failed to fetch comments", err);
                 }
 
                 // Fetch more from seller
@@ -250,6 +264,129 @@ const ProductDetail = () => {
                             <p className="text-gray-600 dark:text-gray-300 leading-relaxed whitespace-pre-wrap">
                                 {post.description}
                             </p>
+                        </div>
+
+                        {/* Reviews & Ratings */}
+                        <div className="mt-6">
+                            <div className="flex items-center justify-between mb-3">
+                                <h3 className="font-semibold">Reviews</h3>
+                                {post.comment_count > 0 && (
+                                    <div className="flex items-center gap-1 text-sm text-gray-500">
+                                        <Star size={14} className="text-yellow-500 fill-yellow-500" />
+                                        <span className="font-semibold text-gray-700 dark:text-gray-300">{post.average_rating}</span>
+                                        <span>({post.comment_count})</span>
+                                    </div>
+                                )}
+                            </div>
+
+                            {/* Write a review */}
+                            {!isOwner && (
+                                <div className="bg-gray-50 dark:bg-zinc-800 rounded-lg p-3 mb-4">
+                                    <p className="text-sm text-gray-500 mb-2">Rate this product</p>
+                                    <div className="flex gap-1 mb-2">
+                                        {[1, 2, 3, 4, 5].map(star => (
+                                            <button
+                                                key={star}
+                                                onClick={() => setNewRating(star)}
+                                                className="p-0.5"
+                                            >
+                                                <Star
+                                                    size={24}
+                                                    className={star <= newRating ? 'text-yellow-500 fill-yellow-500' : 'text-gray-300 dark:text-zinc-600'}
+                                                />
+                                            </button>
+                                        ))}
+                                    </div>
+                                    {newRating > 0 && (
+                                        <div className="flex gap-2">
+                                            <input
+                                                type="text"
+                                                value={newComment}
+                                                onChange={e => setNewComment(e.target.value)}
+                                                placeholder="Write a review (optional)"
+                                                className="flex-1 border dark:border-zinc-700 dark:bg-zinc-900 rounded-lg px-3 py-2 text-sm"
+                                            />
+                                            <button
+                                                disabled={submittingComment}
+                                                onClick={async () => {
+                                                    setSubmittingComment(true);
+                                                    try {
+                                                        const res = await api.post(`/posts/${id}/comments`, {
+                                                            rating: newRating,
+                                                            text: newComment || null
+                                                        });
+                                                        setComments([res.data, ...comments]);
+                                                        setNewRating(0);
+                                                        setNewComment('');
+                                                        // Update post stats
+                                                        setPost(prev => ({
+                                                            ...prev,
+                                                            comment_count: (prev.comment_count || 0) + 1,
+                                                            average_rating: comments.length > 0
+                                                                ? Math.round(((prev.average_rating * prev.comment_count) + newRating) / (prev.comment_count + 1) * 10) / 10
+                                                                : newRating
+                                                        }));
+                                                    } catch (e) {
+                                                        alert("Failed to submit review");
+                                                    } finally {
+                                                        setSubmittingComment(false);
+                                                    }
+                                                }}
+                                                className="bg-blue-500 text-white px-3 py-2 rounded-lg hover:bg-blue-600 disabled:opacity-50"
+                                            >
+                                                <Send size={16} />
+                                            </button>
+                                        </div>
+                                    )}
+                                </div>
+                            )}
+
+                            {/* Comments list */}
+                            {comments.length === 0 ? (
+                                <p className="text-sm text-gray-400 text-center py-4">No reviews yet</p>
+                            ) : (
+                                <div className="space-y-3">
+                                    {comments.map(c => {
+                                        const tgUser = window.Telegram?.WebApp?.initDataUnsafe?.user;
+                                        const canDelete = tgUser && c.username && tgUser.username === c.username;
+                                        return (
+                                            <div key={c.id} className="bg-gray-50 dark:bg-zinc-800 rounded-lg p-3">
+                                                <div className="flex items-center justify-between mb-1">
+                                                    <div className="flex items-center gap-2">
+                                                        <span className="text-sm font-semibold">{c.username ? `@${c.username}` : 'User'}</span>
+                                                        <div className="flex">
+                                                            {[1, 2, 3, 4, 5].map(s => (
+                                                                <Star key={s} size={12} className={s <= c.rating ? 'text-yellow-500 fill-yellow-500' : 'text-gray-300'} />
+                                                            ))}
+                                                        </div>
+                                                    </div>
+                                                    {canDelete && (
+                                                        <button
+                                                            onClick={async () => {
+                                                                try {
+                                                                    await api.delete(`/posts/${id}/comments/${c.id}`);
+                                                                    setComments(comments.filter(x => x.id !== c.id));
+                                                                    setPost(prev => ({
+                                                                        ...prev,
+                                                                        comment_count: Math.max(0, (prev.comment_count || 0) - 1)
+                                                                    }));
+                                                                } catch (e) {
+                                                                    console.error("Delete comment failed", e);
+                                                                }
+                                                            }}
+                                                            className="text-gray-400 hover:text-red-500 p-1"
+                                                        >
+                                                            <Trash2 size={14} />
+                                                        </button>
+                                                    )}
+                                                </div>
+                                                {c.text && <p className="text-sm text-gray-600 dark:text-gray-300">{c.text}</p>}
+                                                <p className="text-xs text-gray-400 mt-1">{new Date(c.created_at).toLocaleDateString()}</p>
+                                            </div>
+                                        );
+                                    })}
+                                </div>
+                            )}
                         </div>
                     </>
                 )}

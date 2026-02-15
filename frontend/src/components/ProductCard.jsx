@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom';
-import { Heart } from 'lucide-react';
+import { Heart, Star } from 'lucide-react';
 import { useState, useEffect } from 'react';
 import api from '../lib/api';
 
@@ -56,7 +56,15 @@ const ProductCard = ({ post, onFavoriteToggle }) => {
             </button>
             <div className="p-3">
                 <h3 className="font-semibold truncate">{post.title}</h3>
-                <p className="text-blue-600 dark:text-blue-400 font-bold mt-1">{post.price} ETB</p>
+                <div className="flex items-center justify-between mt-1">
+                    <p className="text-blue-600 dark:text-blue-400 font-bold">{post.price} ETB</p>
+                    {post.average_rating > 0 && (
+                        <div className="flex items-center gap-0.5 text-xs text-gray-500">
+                            <Star size={12} className="text-yellow-500 fill-yellow-500" />
+                            <span>{post.average_rating}</span>
+                        </div>
+                    )}
+                </div>
             </div>
         </Link>
     );

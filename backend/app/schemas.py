@@ -95,6 +95,8 @@ class Post(PostBase):
     payment_screenshot: Optional[str] = None
     is_favorited: Optional[bool] = False
     view_count: Optional[int] = 0
+    comment_count: Optional[int] = 0
+    average_rating: Optional[float] = 0.0
 
     class Config:
         from_attributes = True
@@ -113,6 +115,23 @@ class SettingUpdate(BaseModel):
 class SettingResponse(BaseModel):
     key: str
     value: str
+
+    class Config:
+        from_attributes = True
+
+# Comment Schemas
+class CommentCreate(BaseModel):
+    rating: int  # 1-5
+    text: Optional[str] = None
+
+class CommentOut(BaseModel):
+    id: int
+    post_id: int
+    user_id: int
+    rating: int
+    text: Optional[str] = None
+    created_at: datetime
+    username: Optional[str] = None
 
     class Config:
         from_attributes = True

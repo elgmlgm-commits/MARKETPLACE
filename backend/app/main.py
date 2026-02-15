@@ -240,6 +240,16 @@ def migrate_analytics():
     except Exception as e:
         return {"message": f"Migration failed: {e}"}
 
+@app.get("/migrate_comments")
+def migrate_comments():
+    from .database import engine
+    from . import models
+    try:
+        models.Comment.__table__.create(bind=engine, checkfirst=True)
+        return {"message": "Migration successful: Created comments table"}
+    except Exception as e:
+        return {"message": f"Migration failed: {e}"}
+
 @app.get("/migrate_payment_exempt")
 def migrate_payment_exempt():
     from sqlalchemy import text

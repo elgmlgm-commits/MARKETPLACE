@@ -196,6 +196,7 @@ def delete_post(db: Session, post_id: int):
     post = get_post(db, post_id)
     if post:
         # Delete related records first (handles DBs without CASCADE)
+        db.query(models.Comment).filter(models.Comment.post_id == post_id).delete()
         db.query(models.Favorite).filter(models.Favorite.post_id == post_id).delete()
         db.query(models.PostView).filter(models.PostView.post_id == post_id).delete()
         if post.payment:
@@ -322,6 +323,39 @@ def toggle_payment_exempt(db: Session, user_id: int):
         db.commit()
         db.refresh(user)
     return user
+
+# Comments
+def create_comment(db: Session, post_id: int, user_id: int, rating: int, text: str = None):
+    comment = models.Comment(post_id=post_id, user_id=user_id, rating=rating, text=text)
+    db.add(comment)
+    db.commit()
+    db.refresh(comment)
+    return comment
+
+def get_comments(db: Session, post_id: int):
+    return db.query(models.Comment).filter(models.Comment.post_id == post_id).order_by(models.Comment.created_at.desc()).all()
+
+def get_comment_stats(db: Session, post_id: int) -> dict:
+    from sqlalchemy import func as sqlfunc
+    result = db.query(
+        sqlfunc.count(models.Comment.id),
+        sqlfunc.avg(models.Comment.rating)
+    ).filter(models.Comment.post_id == post_id).first()
+    return {
+        "comment_count": result[0] or 0,
+        "average_rating": round(float(result[1]), 1) if result[1] else 0.0
+    }
+
+def delete_comment(db: Session, comment_id: int):
+    comment = db.query(models.Comment).filter(models.Comment.id == comment_id).first()
+    if comment:
+        db.delete(comment)
+        db.commit()
+        return True
+    return False
+
+def get_comment_by_id(db: Session, comment_id: int):
+    return db.query(models.Comment).filter(models.Comment.id == comment_id).first()
 
 # Settings
 def get_setting(db: Session, key: str, default: str = None) -> str:

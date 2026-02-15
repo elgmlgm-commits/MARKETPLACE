@@ -122,23 +122,30 @@ def get_posts(
         limit=limit
     )
     
+    # Enrich posts with comment stats
+    for p in posts:
+        try:
+            stats = crud.get_comment_stats(db, p.id)
+            setattr(p, "comment_count", stats["comment_count"])
+            setattr(p, "average_rating", stats["average_rating"])
+        except Exception:
+            pass
+
     # Check Favorites
     if init_data:
         try:
             user_data = auth.validate_init_data(init_data)
             user = crud.get_user_by_telegram_id(db, user_data["id"])
             if user:
-                # Optimized: Get user's favorites IDs only? 
-                # crud.get_favorites returns Post objects. Let's make a set of IDs.
                 user_favs = crud.get_favorites(db, user.id)
                 fav_ids = {fav.id for fav in user_favs}
-                
+
                 for p in posts:
                     if p.id in fav_ids:
                         setattr(p, "is_favorited", True)
         except Exception:
-            pass # Ignore auth errors for public feed
-            
+            pass
+
     return posts
 
 @router.get("/favorites", response_model=List[schemas.Post])
@@ -209,8 +216,23 @@ def get_post(
     if not post:
         raise HTTPException(status_code=404, detail="Post not found")
 
+    # Comment stats
+    comment_count = 0
+    average_rating = 0.0
+    try:
+        stats = crud.get_comment_stats(db, post_id)
+        comment_count = stats["comment_count"]
+        average_rating = stats["average_rating"]
+    except Exception:
+        try:
+            db.rollback()
+        except Exception:
+            pass
+
     setattr(post, "is_favorited", is_favorited)
     setattr(post, "view_count", view_count)
+    setattr(post, "comment_count", comment_count)
+    setattr(post, "average_rating", average_rating)
 
     return post
 
@@ -651,3 +673,90 @@ def bot_delete_post(
     if not success:
          raise HTTPException(status_code=404, detail="Post not found")
     return {"message": "Deleted"}
+
+# Comments & Ratings
+@router.get("/{post_id}/comments", response_model=List[schemas.CommentOut])
+def get_comments(
+    post_id: int,
+    db: Session = Depends(database.get_db)
+):
+    comments = crud.get_comments(db, post_id)
+    result = []
+    for c in comments:
+        comment_data = schemas.CommentOut(
+            id=c.id,
+            post_id=c.post_id,
+            user_id=c.user_id,
+            rating=c.rating,
+            text=c.text,
+            created_at=c.created_at,
+            username=c.user.username if c.user else None
+        )
+        result.append(comment_data)
+    return result
+
+@router.post("/{post_id}/comments", response_model=schemas.CommentOut)
+def create_comment(
+    post_id: int,
+    comment: schemas.CommentCreate,
+    init_data: str = Header(..., alias="X-Telegram-Init-Data"),
+    db: Session = Depends(database.get_db)
+):
+    try:
+        user_data = auth.validate_init_data(init_data)
+        user = crud.get_user_by_telegram_id(db, user_data["id"])
+        if not user:
+            user_in = schemas.UserCreate(telegram_id=user_data["id"], username=user_data.get("username"), role="user")
+            user = crud.create_user(db, user_in)
+
+        # Validate rating
+        if comment.rating < 1 or comment.rating > 5:
+            raise HTTPException(status_code=400, detail="Rating must be between 1 and 5")
+
+        # Check post exists
+        post = crud.get_post(db, post_id)
+        if not post:
+            raise HTTPException(status_code=404, detail="Post not found")
+
+        db_comment = crud.create_comment(db, post_id, user.id, comment.rating, comment.text)
+        return schemas.CommentOut(
+            id=db_comment.id,
+            post_id=db_comment.post_id,
+            user_id=db_comment.user_id,
+            rating=db_comment.rating,
+            text=db_comment.text,
+            created_at=db_comment.created_at,
+            username=user.username
+        )
+    except HTTPException:
+        raise
+    except Exception as e:
+        raise HTTPException(status_code=401, detail=str(e))
+
+@router.delete("/{post_id}/comments/{comment_id}")
+def delete_comment(
+    post_id: int,
+    comment_id: int,
+    init_data: str = Header(..., alias="X-Telegram-Init-Data"),
+    db: Session = Depends(database.get_db)
+):
+    try:
+        user_data = auth.validate_init_data(init_data)
+        user = crud.get_user_by_telegram_id(db, user_data["id"])
+        if not user:
+            raise HTTPException(status_code=401, detail="User not found")
+
+        comment = crud.get_comment_by_id(db, comment_id)
+        if not comment:
+            raise HTTPException(status_code=404, detail="Comment not found")
+
+        # Only comment author or admin can delete
+        if comment.user_id != user.id and user.role != "admin":
+            raise HTTPException(status_code=403, detail="Not authorized")
+
+        crud.delete_comment(db, comment_id)
+        return {"message": "Comment deleted"}
+    except HTTPException:
+        raise
+    except Exception as e:
+        raise HTTPException(status_code=401, detail=str(e))

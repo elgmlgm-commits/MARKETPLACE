@@ -78,6 +78,19 @@ class PostView(Base):
     user_id = Column(Integer, ForeignKey("users.id"), nullable=True)
     created_at = Column(DateTime(timezone=True), server_default=func.now())
 
+class Comment(Base):
+    __tablename__ = "comments"
+
+    id = Column(Integer, primary_key=True, index=True)
+    post_id = Column(Integer, ForeignKey("posts.id", ondelete="CASCADE"))
+    user_id = Column(Integer, ForeignKey("users.id"))
+    rating = Column(Integer)  # 1-5 stars
+    text = Column(Text, nullable=True)
+    created_at = Column(DateTime(timezone=True), server_default=func.now())
+
+    user = relationship("User", backref="comments")
+    post = relationship("Post", backref=backref("comments", cascade="all, delete-orphan"))
+
 class Setting(Base):
     __tablename__ = "settings"
 
