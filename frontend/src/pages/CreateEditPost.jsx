@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import api, { API_URL } from '../lib/api';
 import { ArrowLeft, Upload, X, Loader2 } from 'lucide-react';
@@ -25,6 +25,10 @@ const CreateEditPost = () => {
 
     const [paymentScreenshot, setPaymentScreenshot] = useState(""); // Single string (URL)
     const [paymentRequired, setPaymentRequired] = useState(true);
+
+    // Refs for file inputs
+    const imageInputRef = useRef(null);
+    const paymentInputRef = useRef(null);
 
     // Initial Fetch
     useEffect(() => {
@@ -338,11 +342,17 @@ const CreateEditPost = () => {
                             </div>
                         ))}
                         {images.length < 10 && !isEdit && (
-                            <label htmlFor="image-upload" className="w-24 h-24 flex flex-col items-center justify-center border-2 border-dashed border-gray-300 rounded-lg cursor-pointer hover:bg-gray-50 dark:hover:bg-zinc-800">
-                                <Upload size={24} className="text-gray-400" />
-                                <span className="text-xs text-gray-400 mt-1">Add Photo</span>
+                            <>
+                                <button
+                                    type="button"
+                                    onClick={() => imageInputRef.current?.click()}
+                                    className="w-24 h-24 flex flex-col items-center justify-center border-2 border-dashed border-gray-300 rounded-lg cursor-pointer hover:bg-gray-50 dark:hover:bg-zinc-800"
+                                >
+                                    <Upload size={24} className="text-gray-400" />
+                                    <span className="text-xs text-gray-400 mt-1">Add Photo</span>
+                                </button>
                                 <input
-                                    id="image-upload"
+                                    ref={imageInputRef}
                                     type="file"
                                     multiple
                                     accept="image/*"
@@ -350,7 +360,7 @@ const CreateEditPost = () => {
                                     className="hidden"
                                     style={{ display: 'none' }}
                                 />
-                            </label>
+                            </>
                         )}
                     </div>
                 </div>
@@ -478,13 +488,20 @@ const CreateEditPost = () => {
                                 </button>
                             </div>
                         ) : (
-                            <label htmlFor="payment-upload" className={`flex items-center gap-3 cursor-pointer ${isEdit ? 'pointer-events-none opacity-60' : ''}`}>
-                                <div className="w-16 h-16 flex items-center justify-center bg-gray-200 dark:bg-zinc-800 rounded-lg text-gray-400">
-                                    <Upload size={24} />
-                                </div>
-                                <span className="text-blue-600 font-medium">Upload Screenshot</span>
+                            <>
+                                <button
+                                    type="button"
+                                    onClick={() => !isEdit && paymentInputRef.current?.click()}
+                                    className={`flex items-center gap-3 cursor-pointer ${isEdit ? 'pointer-events-none opacity-60' : ''}`}
+                                    disabled={isEdit}
+                                >
+                                    <div className="w-16 h-16 flex items-center justify-center bg-gray-200 dark:bg-zinc-800 rounded-lg text-gray-400">
+                                        <Upload size={24} />
+                                    </div>
+                                    <span className="text-blue-600 font-medium">Upload Screenshot</span>
+                                </button>
                                 <input
-                                    id="payment-upload"
+                                    ref={paymentInputRef}
                                     type="file"
                                     accept="image/*"
                                     onChange={handlePaymentUpload}
@@ -492,7 +509,7 @@ const CreateEditPost = () => {
                                     className="hidden"
                                     style={{ display: 'none' }}
                                 />
-                            </label>
+                            </>
                         )}
                     </div>
                 </div>}
