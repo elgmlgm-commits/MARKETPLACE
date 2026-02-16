@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import api, { API_URL } from '../lib/api';
-import { ArrowLeft, Upload, X, Loader2 } from 'lucide-react';
+import { ArrowLeft, Upload, X, Loader2, ChevronDown } from 'lucide-react';
 
 const CreateEditPost = () => {
     const { id } = useParams();
@@ -43,6 +43,7 @@ const CreateEditPost = () => {
 
     // Detect Android for camera workaround
     const [isAndroid, setIsAndroid] = useState(false);
+    const [showAndroidNote, setShowAndroidNote] = useState(false);
 
     // Initial Fetch
     useEffect(() => {
@@ -345,11 +346,21 @@ const CreateEditPost = () => {
                     <label className={`block text-sm font-medium mb-2 ${fieldErrors.images ? 'text-red-500' : ''}`}>Images (Min 1, Max 10) *</label>
                     {fieldErrors.images && <p className="text-red-500 text-xs mb-1">{fieldErrors.images}</p>}
                     {isAndroid && (
-                        <div className="mb-3 p-3 bg-blue-50 dark:bg-blue-900/20 border border-blue-200 dark:border-blue-800 rounded-lg text-sm">
-                            <p className="text-blue-800 dark:text-blue-300">
-                                📸 <strong>Android Note:</strong> Due to Telegram limitations, you can't use the camera directly.
-                                Please take photos with your camera app first, then select them from your gallery.
-                            </p>
+                        <div className="mb-3 border border-blue-200 dark:border-blue-800 rounded-lg overflow-hidden text-sm">
+                            <button
+                                type="button"
+                                onClick={() => setShowAndroidNote(!showAndroidNote)}
+                                className="w-full flex items-center justify-between p-2.5 bg-blue-50 dark:bg-blue-900/20 text-blue-800 dark:text-blue-300"
+                            >
+                                <span>📸 <strong>Can't access camera?</strong></span>
+                                <ChevronDown size={16} className={`transition-transform ${showAndroidNote ? 'rotate-180' : ''}`} />
+                            </button>
+                            {showAndroidNote && (
+                                <p className="p-2.5 text-blue-700 dark:text-blue-300 bg-blue-50/50 dark:bg-blue-900/10">
+                                    Due to Telegram limitations on Android, you can't use the camera directly.
+                                    Please take photos with your camera app first, then select them from your gallery.
+                                </p>
+                            )}
                         </div>
                     )}
                     <div className="flex gap-2 overflow-x-auto pb-2">
