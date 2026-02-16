@@ -713,7 +713,7 @@ def get_comments(
     return result
 
 @router.post("/{post_id}/comments", response_model=schemas.CommentOut)
-def create_comment(
+async def create_comment(
     post_id: int,
     comment: schemas.CommentCreate,
     init_data: str = Header(..., alias="X-Telegram-Init-Data"),
@@ -736,6 +736,35 @@ def create_comment(
             raise HTTPException(status_code=404, detail="Post not found")
 
         db_comment = crud.create_comment(db, post_id, user.id, comment.rating, comment.text)
+
+        # Notify seller about the rating
+        try:
+            from .. import models
+            seller = db.query(models.User).filter(models.User.id == post.seller_id).first()
+            if seller and seller.telegram_id and seller.telegram_id != user_data["id"]:
+                from ..config import settings as app_settings
+                import httpx
+
+                stars = "⭐" * comment.rating
+                notification_text = (
+                    f"📝 <b>New Rating on Your Listing!</b>\n\n"
+                    f"<b>{post.title}</b>\n"
+                    f"Rating: {stars} ({comment.rating}/5)\n"
+                )
+                if comment.text:
+                    notification_text += f'Review: "{comment.text}"\n'
+                notification_text += f"\nBy: @{user.username}" if user.username else "\nBy: a buyer"
+
+                api_base = f"https://api.telegram.org/bot{app_settings.BOT_TOKEN}"
+                async with httpx.AsyncClient(timeout=10.0) as client:
+                    await client.post(f"{api_base}/sendMessage", json={
+                        "chat_id": seller.telegram_id,
+                        "text": notification_text,
+                        "parse_mode": "HTML"
+                    })
+        except Exception as notify_err:
+            print(f"Failed to send rating notification: {notify_err}")
+
         return schemas.CommentOut(
             id=db_comment.id,
             post_id=db_comment.post_id,
