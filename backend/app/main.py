@@ -274,6 +274,21 @@ def migrate_negotiable():
         except Exception as e:
             return {"message": f"Migration failed (maybe column exists): {e}"}
 
+@app.get("/migrate_comment_notifications")
+def migrate_comment_notifications():
+    from sqlalchemy import text
+    from .database import engine
+    with engine.connect() as conn:
+        results = []
+        for col in ["notification_message_id INTEGER", "notification_chat_id BIGINT"]:
+            try:
+                conn.execute(text(f"ALTER TABLE comments ADD COLUMN {col}"))
+                conn.commit()
+                results.append(f"Added {col.split()[0]}")
+            except Exception as e:
+                results.append(f"{col.split()[0]} already exists or failed: {e}")
+        return {"message": results}
+
 @app.get("/seed_settings")
 def seed_settings():
     from .database import SessionLocal

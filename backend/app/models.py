@@ -87,6 +87,8 @@ class Comment(Base):
     user_id = Column(Integer, ForeignKey("users.id"))
     rating = Column(Integer)  # 1-5 stars
     text = Column(Text, nullable=True)
+    notification_message_id = Column(Integer, nullable=True)
+    notification_chat_id = Column(BigInteger, nullable=True)
     created_at = Column(DateTime(timezone=True), server_default=func.now())
 
     user = relationship("User", backref="comments")

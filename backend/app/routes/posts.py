@@ -737,17 +737,19 @@ async def create_comment(
 
         db_comment = crud.create_comment(db, post_id, user.id, comment.rating, comment.text)
 
-        # Notify seller about the rating
+        # Notify seller about the rating (edit existing notification if updating)
         try:
             from .. import models
             seller = db.query(models.User).filter(models.User.id == post.seller_id).first()
             if seller and seller.telegram_id and seller.telegram_id != user_data["id"]:
                 from ..config import settings as app_settings
-                import httpx
+                import httpx, time
 
+                is_update = db_comment.notification_message_id is not None
                 stars = "⭐" * comment.rating
+                header = "📝 <b>Rating Updated!</b>" if is_update else "📝 <b>New Rating on Your Listing!</b>"
                 notification_text = (
-                    f"📝 <b>New Rating on Your Listing!</b>\n\n"
+                    f"{header}\n\n"
                     f"<b>{post.title}</b>\n"
                     f"Rating: {stars} ({comment.rating}/5)\n"
                 )
@@ -759,21 +761,50 @@ async def create_comment(
                 if not web_app_url or "localhost" in web_app_url:
                     web_app_url = "https://marketplace-three-umber.vercel.app"
 
-                import time
                 timestamp = int(time.time())
+                reply_markup = {
+                    "inline_keyboard": [
+                        [{"text": "👀 View Listing", "web_app": {"url": f"{web_app_url}/product/{post_id}?t={timestamp}"}}]
+                    ]
+                }
 
                 api_base = f"https://api.telegram.org/bot{app_settings.BOT_TOKEN}"
                 async with httpx.AsyncClient(timeout=10.0) as client:
-                    await client.post(f"{api_base}/sendMessage", json={
-                        "chat_id": seller.telegram_id,
-                        "text": notification_text,
-                        "parse_mode": "HTML",
-                        "reply_markup": {
-                            "inline_keyboard": [
-                                [{"text": "👀 View Listing", "web_app": {"url": f"{web_app_url}/product/{post_id}?t={timestamp}"}}]
-                            ]
-                        }
-                    })
+                    if is_update:
+                        # Edit the previous notification message
+                        resp = await client.post(f"{api_base}/editMessageText", json={
+                            "chat_id": db_comment.notification_chat_id,
+                            "message_id": db_comment.notification_message_id,
+                            "text": notification_text,
+                            "parse_mode": "HTML",
+                            "reply_markup": reply_markup
+                        })
+                        # If edit fails (message deleted etc), send a new one
+                        if resp.status_code != 200:
+                            resp = await client.post(f"{api_base}/sendMessage", json={
+                                "chat_id": seller.telegram_id,
+                                "text": notification_text,
+                                "parse_mode": "HTML",
+                                "reply_markup": reply_markup
+                            })
+                            resp_data = resp.json()
+                            if resp_data.get("ok"):
+                                db_comment.notification_message_id = resp_data["result"]["message_id"]
+                                db_comment.notification_chat_id = seller.telegram_id
+                                db.commit()
+                    else:
+                        # Send new notification
+                        resp = await client.post(f"{api_base}/sendMessage", json={
+                            "chat_id": seller.telegram_id,
+                            "text": notification_text,
+                            "parse_mode": "HTML",
+                            "reply_markup": reply_markup
+                        })
+                        resp_data = resp.json()
+                        if resp_data.get("ok"):
+                            db_comment.notification_message_id = resp_data["result"]["message_id"]
+                            db_comment.notification_chat_id = seller.telegram_id
+                            db.commit()
         except Exception as notify_err:
             print(f"Failed to send rating notification: {notify_err}")
 
