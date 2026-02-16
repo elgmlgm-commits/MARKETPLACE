@@ -307,7 +307,7 @@ const ProductDetail = () => {
                             {!isOwner && (() => {
                                 // Check if user already has a review
                                 const tgUser = window.Telegram?.WebApp?.initDataUnsafe?.user;
-                                const userReview = tgUser ? comments.find(c => c.username === tgUser.username) : null;
+                                const userReview = tgUser ? comments.find(c => c.telegram_id === tgUser.id) : null;
 
                                 return (
                                     <div className="bg-gray-50 dark:bg-zinc-800 rounded-lg p-3 mb-4">
@@ -388,7 +388,7 @@ const ProductDetail = () => {
                                 <div className="space-y-3">
                                     {comments.map(c => {
                                         const tgUser = window.Telegram?.WebApp?.initDataUnsafe?.user;
-                                        const canDelete = tgUser && c.username && tgUser.username === c.username;
+                                        const canDelete = tgUser && c.telegram_id === tgUser.id;
                                         return (
                                             <div key={c.id} className="bg-gray-50 dark:bg-zinc-800 rounded-lg p-3">
                                                 <div className="flex items-center justify-between mb-1">

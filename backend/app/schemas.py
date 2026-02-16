@@ -130,6 +130,7 @@ class CommentOut(BaseModel):
     id: int
     post_id: int
     user_id: int
+    telegram_id: Optional[int] = None
     rating: int
     text: Optional[str] = None
     created_at: datetime
