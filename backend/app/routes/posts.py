@@ -755,12 +755,24 @@ async def create_comment(
                     notification_text += f'Review: "{comment.text}"\n'
                 notification_text += f"\nBy: @{user.username}" if user.username else "\nBy: a buyer"
 
+                web_app_url = app_settings.FRONTEND_URL
+                if not web_app_url or "localhost" in web_app_url:
+                    web_app_url = "https://marketplace-three-umber.vercel.app"
+
+                import time
+                timestamp = int(time.time())
+
                 api_base = f"https://api.telegram.org/bot{app_settings.BOT_TOKEN}"
                 async with httpx.AsyncClient(timeout=10.0) as client:
                     await client.post(f"{api_base}/sendMessage", json={
                         "chat_id": seller.telegram_id,
                         "text": notification_text,
-                        "parse_mode": "HTML"
+                        "parse_mode": "HTML",
+                        "reply_markup": {
+                            "inline_keyboard": [
+                                [{"text": "👀 View Listing", "web_app": {"url": f"{web_app_url}/product/{post_id}?t={timestamp}"}}]
+                            ]
+                        }
                     })
         except Exception as notify_err:
             print(f"Failed to send rating notification: {notify_err}")
