@@ -506,7 +506,7 @@ def bot_create_post(
 
 
 @router.post("/{post_id}/favorite")
-def toggle_favorite(
+async def toggle_favorite(
     post_id: int,
     init_data: str = Header(..., alias="X-Telegram-Init-Data"),
     db: Session = Depends(database.get_db)
@@ -519,6 +519,47 @@ def toggle_favorite(
              user = crud.create_user(db, user_in)
 
         added = crud.toggle_favorite(db, user.id, post_id)
+
+        # Notify seller when someone favorites their listing
+        if added:
+            try:
+                from .. import models
+                post = crud.get_post(db, post_id)
+                if post:
+                    seller = db.query(models.User).filter(models.User.id == post.seller_id).first()
+                    if seller and seller.telegram_id and seller.telegram_id != user_data["id"]:
+                        from ..config import settings as app_settings
+                        import httpx, time
+
+                        buyer_name = f"@{user.username}" if user.username else "Someone"
+                        fav_count = db.query(models.Favorite).filter(models.Favorite.post_id == post_id).count()
+
+                        notification_text = (
+                            f"❤️ <b>{buyer_name} saved your listing!</b>\n\n"
+                            f"<b>{post.title}</b>\n"
+                            f"Total saves: {fav_count}"
+                        )
+
+                        web_app_url = app_settings.FRONTEND_URL
+                        if not web_app_url or "localhost" in web_app_url:
+                            web_app_url = "https://marketplace-three-umber.vercel.app"
+                        timestamp = int(time.time())
+
+                        api_base = f"https://api.telegram.org/bot{app_settings.BOT_TOKEN}"
+                        async with httpx.AsyncClient(timeout=10.0) as client:
+                            await client.post(f"{api_base}/sendMessage", json={
+                                "chat_id": seller.telegram_id,
+                                "text": notification_text,
+                                "parse_mode": "HTML",
+                                "reply_markup": {
+                                    "inline_keyboard": [
+                                        [{"text": "👀 View Listing", "web_app": {"url": f"{web_app_url}/product/{post_id}?t={timestamp}"}}]
+                                    ]
+                                }
+                            })
+            except Exception as notify_err:
+                print(f"Failed to send favorite notification: {notify_err}")
+
         return {"favorited": added}
     except Exception as e:
         raise HTTPException(status_code=401, detail=str(e))
