@@ -26,9 +26,20 @@ const CreateEditPost = () => {
     const [paymentScreenshot, setPaymentScreenshot] = useState(""); // Single string (URL)
     const [paymentRequired, setPaymentRequired] = useState(true);
 
-    // Refs for file inputs
+    // Field validation errors
+    const [fieldErrors, setFieldErrors] = useState({});
+
+    // Refs for file inputs and form fields
     const imageInputRef = useRef(null);
     const paymentInputRef = useRef(null);
+    const fieldRefs = {
+        images: useRef(null),
+        title: useRef(null),
+        category: useRef(null),
+        price: useRef(null),
+        phone: useRef(null),
+        payment: useRef(null),
+    };
 
     // Detect Android for camera workaround
     const [isAndroid, setIsAndroid] = useState(false);
@@ -186,6 +197,7 @@ const CreateEditPost = () => {
                 newImages.push(res.data.url);
             }
             setImages([...images, ...newImages]);
+            setFieldErrors(prev => ({...prev, images: undefined}));
         } catch (error) {
             console.error("Upload failed", error);
             alert("Failed to upload images");
@@ -213,6 +225,7 @@ const CreateEditPost = () => {
                 headers: { 'Content-Type': 'multipart/form-data' }
             });
             setPaymentScreenshot(res.data.url);
+            setFieldErrors(prev => ({...prev, payment: undefined}));
         } catch (error) {
             console.error("Payment upload failed", error);
             alert("Failed to upload payment screenshot");
@@ -222,23 +235,27 @@ const CreateEditPost = () => {
     const handleSubmit = async (e) => {
         e.preventDefault();
 
-        // Validation
-        if (!title || !price || !categoryId || images.length === 0 || !phone) {
-            alert("Please fill all required fields (Title, Price, Category, Images, Phone).");
-            return;
+        // Validation - highlight missing fields
+        const errors = {};
+        if (images.length === 0) errors.images = "At least 1 image is required";
+        if (images.length > 10) errors.images = "Maximum 10 images allowed";
+        if (!title) errors.title = "Title is required";
+        if (!categoryId) errors.category = "Category is required";
+        if (!price) errors.price = "Price is required";
+        if (!phone) {
+            errors.phone = "Phone number is required";
+        } else {
+            const phoneRegex = /^(09|07)\d{8}$/;
+            if (!phoneRegex.test(phone)) errors.phone = "Must start with 09 or 07 and be 10 digits";
         }
-        if (images.length > 10) {
-            alert("Maximum 10 images allowed.");
-            return;
-        }
-        if (paymentRequired && !paymentScreenshot) {
-            alert("Please upload a payment verification screenshot.");
-            return;
-        }
+        if (paymentRequired && !paymentScreenshot) errors.payment = "Payment screenshot is required";
 
-        const phoneRegex = /^(09|07)\d{8}$/;
-        if (!phoneRegex.test(phone)) {
-            alert("Invalid Ethiopian Phone Number. Must start with 09 or 07 and be 10 digits long.");
+        setFieldErrors(errors);
+
+        if (Object.keys(errors).length > 0) {
+            // Scroll to first error field
+            const firstErrorKey = Object.keys(errors)[0];
+            fieldRefs[firstErrorKey]?.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
             return;
         }
 
@@ -324,8 +341,9 @@ const CreateEditPost = () => {
                     </div>
                 )}
                 {/* Images */}
-                <div>
-                    <label className="block text-sm font-medium mb-2">Images (Min 1, Max 10) *</label>
+                <div ref={fieldRefs.images}>
+                    <label className={`block text-sm font-medium mb-2 ${fieldErrors.images ? 'text-red-500' : ''}`}>Images (Min 1, Max 10) *</label>
+                    {fieldErrors.images && <p className="text-red-500 text-xs mb-1">{fieldErrors.images}</p>}
                     {isAndroid && (
                         <div className="mb-3 p-3 bg-blue-50 dark:bg-blue-900/20 border border-blue-200 dark:border-blue-800 rounded-lg text-sm">
                             <p className="text-blue-800 dark:text-blue-300">
@@ -385,15 +403,16 @@ const CreateEditPost = () => {
                 </div>
 
                 {/* Title */}
-                <div>
-                    <label className="block text-sm font-medium mb-1">Title *</label>
-                    <input type="text" value={title} onChange={e => setTitle(e.target.value)} disabled={isEdit} className="w-full p-3 rounded-xl bg-gray-100 dark:bg-zinc-800 border-none focus:ring-2 ring-blue-500 disabled:opacity-60" placeholder="Item name" required />
+                <div ref={fieldRefs.title}>
+                    <label className={`block text-sm font-medium mb-1 ${fieldErrors.title ? 'text-red-500' : ''}`}>Title *</label>
+                    <input type="text" value={title} onChange={e => { setTitle(e.target.value); setFieldErrors(prev => ({...prev, title: undefined})); }} disabled={isEdit} className={`w-full p-3 rounded-xl bg-gray-100 dark:bg-zinc-800 focus:ring-2 ring-blue-500 disabled:opacity-60 ${fieldErrors.title ? 'border-2 border-red-500' : 'border-none'}`} placeholder="Item name" />
+                    {fieldErrors.title && <p className="text-red-500 text-xs mt-1">{fieldErrors.title}</p>}
                 </div>
 
                 {/* Category */}
-                <div>
-                    <label className="block text-sm font-medium mb-1">Category *</label>
-                    <select value={categoryId} onChange={e => setCategoryId(e.target.value)} disabled={isEdit} className="w-full p-3 rounded-xl bg-gray-100 dark:bg-zinc-800 border-none focus:ring-2 ring-blue-500 disabled:opacity-60" required>
+                <div ref={fieldRefs.category}>
+                    <label className={`block text-sm font-medium mb-1 ${fieldErrors.category ? 'text-red-500' : ''}`}>Category *</label>
+                    <select value={categoryId} onChange={e => { setCategoryId(e.target.value); setFieldErrors(prev => ({...prev, category: undefined})); }} disabled={isEdit} className={`w-full p-3 rounded-xl bg-gray-100 dark:bg-zinc-800 focus:ring-2 ring-blue-500 disabled:opacity-60 ${fieldErrors.category ? 'border-2 border-red-500' : 'border-none'}`}>
                         <option value="">Select Category</option>
                         {categories.map(c => (
                             c.children && c.children.length > 0 ? (
@@ -410,9 +429,10 @@ const CreateEditPost = () => {
                 </div>
 
                 {/* Price */}
-                <div>
-                    <label className="block text-sm font-medium mb-1">Price (ETB) *</label>
-                    <input type="number" value={price} onChange={e => setPrice(e.target.value)} className="w-full p-3 rounded-xl bg-gray-100 dark:bg-zinc-800 border-none focus:ring-2 ring-blue-500" placeholder="0.00" required />
+                <div ref={fieldRefs.price}>
+                    <label className={`block text-sm font-medium mb-1 ${fieldErrors.price ? 'text-red-500' : ''}`}>Price (ETB) *</label>
+                    <input type="number" value={price} onChange={e => { setPrice(e.target.value); setFieldErrors(prev => ({...prev, price: undefined})); }} className={`w-full p-3 rounded-xl bg-gray-100 dark:bg-zinc-800 focus:ring-2 ring-blue-500 ${fieldErrors.price ? 'border-2 border-red-500' : 'border-none'}`} placeholder="0.00" />
+                    {fieldErrors.price && <p className="text-red-500 text-xs mt-1">{fieldErrors.price}</p>}
                 </div>
 
                 {/* Price Type */}
@@ -458,27 +478,30 @@ const CreateEditPost = () => {
                 </div>
 
                 {/* Phone */}
-                <div>
-                    <label className="block text-sm font-medium mb-1">Phone Number (Mandatory) *</label>
+                <div ref={fieldRefs.phone}>
+                    <label className={`block text-sm font-medium mb-1 ${fieldErrors.phone ? 'text-red-500' : ''}`}>Phone Number (Mandatory) *</label>
                     <input
                         type="tel"
                         value={phone}
                         onChange={e => {
                             const val = e.target.value.replace(/\D/g, ''); // Only numbers
-                            if (val.length <= 10) setPhone(val);
+                            if (val.length <= 10) {
+                                setPhone(val);
+                                setFieldErrors(prev => ({...prev, phone: undefined}));
+                            }
                         }}
                         disabled={isEdit}
-                        className="w-full p-3 rounded-xl bg-gray-100 dark:bg-zinc-800 border-none focus:ring-2 ring-blue-500 disabled:opacity-60"
+                        className={`w-full p-3 rounded-xl bg-gray-100 dark:bg-zinc-800 focus:ring-2 ring-blue-500 disabled:opacity-60 ${fieldErrors.phone ? 'border-2 border-red-500' : 'border-none'}`}
                         placeholder="09... or 07..."
-                        required
                     />
-                    <p className="text-xs text-gray-500 mt-1">Must be 10 digits, starting with 09 or 07.</p>
+                    {fieldErrors.phone ? <p className="text-red-500 text-xs mt-1">{fieldErrors.phone}</p> : <p className="text-xs text-gray-500 mt-1">Must be 10 digits, starting with 09 or 07.</p>}
                 </div>
 
                 {/* Payment Screenshot */}
-                {paymentRequired && <div>
-                    <label className="block text-sm font-medium mb-2">Payment Verification *</label>
-                    <div className="border border-gray-200 dark:border-zinc-800 rounded-xl p-4 bg-gray-50 dark:bg-zinc-900">
+                {paymentRequired && <div ref={fieldRefs.payment}>
+                    <label className={`block text-sm font-medium mb-2 ${fieldErrors.payment ? 'text-red-500' : ''}`}>Payment Verification *</label>
+                    {fieldErrors.payment && <p className="text-red-500 text-xs mb-1">{fieldErrors.payment}</p>}
+                    <div className={`rounded-xl p-4 bg-gray-50 dark:bg-zinc-900 ${fieldErrors.payment ? 'border-2 border-red-500' : 'border border-gray-200 dark:border-zinc-800'}`}>
                         <p className="text-sm text-gray-600 dark:text-gray-400 mb-3">
                             Upload a screenshot of your payment receipt.
                         </p>
