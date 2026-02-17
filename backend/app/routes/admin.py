@@ -113,7 +113,8 @@ async def _send_approve_notifications(post_id: int, post_data: dict):
                     f"{contact_line}"
                 )
                 from urllib.parse import quote
-                bot_username = settings.BOT_USERNAME
+                from ..config import get_bot_username
+                bot_username = get_bot_username()
                 if bot_username:
                     share_link = f"https://t.me/{bot_username}?startapp=product_{post_id}"
                 else:
@@ -202,7 +203,8 @@ async def _send_approve_notifications(post_id: int, post_data: dict):
             f"Tap below to view details!"
         )
         from urllib.parse import quote
-        bot_username = settings.BOT_USERNAME
+        from ..config import get_bot_username
+        bot_username = get_bot_username()
         if bot_username:
             user_share_link = f"https://t.me/{bot_username}?startapp=product_{post_id}"
         else:

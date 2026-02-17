@@ -20,5 +20,25 @@ class Settings(BaseSettings):
 
 settings = Settings()
 
+# Auto-fetch bot username from Telegram API if not set
+_bot_username_cache = None
+
+def get_bot_username():
+    global _bot_username_cache
+    if settings.BOT_USERNAME:
+        return settings.BOT_USERNAME
+    if _bot_username_cache:
+        return _bot_username_cache
+    try:
+        import httpx
+        resp = httpx.get(f"https://api.telegram.org/bot{settings.BOT_TOKEN}/getMe", timeout=5.0)
+        data = resp.json()
+        if data.get("ok"):
+            _bot_username_cache = data["result"]["username"]
+            return _bot_username_cache
+    except Exception as e:
+        print(f"Failed to fetch bot username: {e}")
+    return ""
+
 def get_admin_ids():
     return [int(x.strip()) for x in settings.ADMIN_IDS.split(",")]
