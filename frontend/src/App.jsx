@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, Component } from 'react';
 import { BrowserRouter, Routes, Route, useNavigate, useLocation } from 'react-router-dom';
 import Home from './pages/Home';
 import ProductDetail from './pages/ProductDetail';
@@ -8,6 +8,44 @@ import MyListings from './pages/MyListings';
 import Favorites from './pages/Favorites';
 import About from './pages/About';
 import BottomNav from './components/BottomNav';
+
+// Error Boundary - catches JS crashes and shows error instead of white screen
+class ErrorBoundary extends Component {
+  constructor(props) {
+    super(props);
+    this.state = { hasError: false, error: null };
+  }
+
+  static getDerivedStateFromError(error) {
+    return { hasError: true, error };
+  }
+
+  render() {
+    if (this.state.hasError) {
+      return (
+        <div style={{ padding: '2rem', textAlign: 'center', fontFamily: 'sans-serif' }}>
+          <h2 style={{ color: '#e53e3e', marginBottom: '1rem' }}>Something went wrong</h2>
+          <p style={{ color: '#666', marginBottom: '1rem' }}>
+            Please close and reopen the app. If the issue persists, clear the app cache.
+          </p>
+          <details style={{ textAlign: 'left', background: '#f5f5f5', padding: '1rem', borderRadius: '8px' }}>
+            <summary style={{ cursor: 'pointer', fontWeight: 'bold' }}>Error Details</summary>
+            <pre style={{ whiteSpace: 'pre-wrap', fontSize: '12px', marginTop: '0.5rem', color: '#c00' }}>
+              {this.state.error?.toString()}
+            </pre>
+          </details>
+          <button
+            onClick={() => window.location.reload()}
+            style={{ marginTop: '1rem', padding: '0.75rem 1.5rem', background: '#3b82f6', color: 'white', border: 'none', borderRadius: '8px', fontSize: '16px' }}
+          >
+            Reload App
+          </button>
+        </div>
+      );
+    }
+    return this.props.children;
+  }
+}
 
 // Component to handle deep linking from Telegram Mini App
 function DeepLinkHandler() {
@@ -20,7 +58,7 @@ function DeepLinkHandler() {
       window.Telegram.WebApp.ready();
       // Note: expand() and requestFullscreen() removed to keep compact mode
       // Disable vertical swipe to close so users can scroll freely
-      try { window.Telegram.WebApp.disableVerticalSwipes?.(); } catch {}
+      try { window.Telegram.WebApp.disableVerticalSwipes?.(); } catch (e) { /* ignore */ }
 
       // Get the start parameter from Telegram
       const startParam = window.Telegram.WebApp.initDataUnsafe?.start_param;
@@ -85,9 +123,11 @@ function AppContent() {
 
 function App() {
   return (
-    <BrowserRouter>
-      <AppContent />
-    </BrowserRouter>
+    <ErrorBoundary>
+      <BrowserRouter>
+        <AppContent />
+      </BrowserRouter>
+    </ErrorBoundary>
   );
 }
 
