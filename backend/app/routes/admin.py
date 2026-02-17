@@ -112,9 +112,14 @@ async def _send_approve_notifications(post_id: int, post_data: dict):
                     f"<i>{post_data['description']}...</i>\n\n"
                     f"{contact_line}"
                 )
-                kb = json.dumps({"inline_keyboard": [[
-                    {"text": "🛍️ Buy Now", "web_app": {"url": f"{web_app_url}/product/{post_id}"}}
-                ]]})
+                from urllib.parse import quote
+                ch_share_text = f"Check out: {post_data['title']} - {post_data['price']} ETB"
+                ch_share_url = f"https://t.me/share/url?url={quote(f'{web_app_url}/product/{post_id}')}&text={quote(ch_share_text)}"
+
+                kb = json.dumps({"inline_keyboard": [
+                    [{"text": "🛍️ Buy Now", "web_app": {"url": f"{web_app_url}/product/{post_id}"}}],
+                    [{"text": "📤 Share", "url": ch_share_url}]
+                ]})
 
                 if valid_images:
                     # Send all images as media group (album) for full screen viewing
@@ -191,9 +196,16 @@ async def _send_approve_notifications(post_id: int, post_data: dict):
             f"{contact_hint}\n\n"
             f"Tap below to view details!"
         )
+        from urllib.parse import quote
+        share_text = f"Check out this listing: {post_data['title']} - {post_data['price']} ETB"
+        share_url = f"https://t.me/share/url?url={quote(f'{web_app_url}/product/{post_id}')}&text={quote(share_text)}"
+
         kb = json.dumps({"inline_keyboard": [
             [{"text": "👀 View Listing", "web_app": {"url": f"{web_app_url}/product/{post_id}?t={timestamp}"}}],
-            [{"text": "🤍 Add to Favorites", "callback_data": f"fav_{post_id}"}]
+            [
+                {"text": "🤍 Add to Favorites", "callback_data": f"fav_{post_id}"},
+                {"text": "📤 Share", "url": share_url}
+            ]
         ]})
 
         success_count = 0
