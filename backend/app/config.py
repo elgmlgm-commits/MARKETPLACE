@@ -11,6 +11,7 @@ class Settings(BaseSettings):
     ALGORITHM: str = "HS256"
     ACCESS_TOKEN_EXPIRE_MINUTES: int = 30
     BOT_SECRET: str = "supersecretbotkey" # Shared secret for Bot <-> Backend
+    BOT_USERNAME: str = ""  # Bot username without @, e.g. "ShopteraBot"
     BACKEND_URL: str = "http://localhost:8000"
     FRONTEND_URL: str = "http://localhost:5173"
 

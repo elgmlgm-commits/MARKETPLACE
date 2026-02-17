@@ -113,8 +113,13 @@ async def _send_approve_notifications(post_id: int, post_data: dict):
                     f"{contact_line}"
                 )
                 from urllib.parse import quote
+                bot_username = settings.BOT_USERNAME
+                if bot_username:
+                    share_link = f"https://t.me/{bot_username}?startapp=product_{post_id}"
+                else:
+                    share_link = f"{web_app_url}/product/{post_id}"
                 ch_share_text = f"Check out: {post_data['title']} - {post_data['price']} ETB"
-                ch_share_url = f"https://t.me/share/url?url={quote(f'{web_app_url}/product/{post_id}')}&text={quote(ch_share_text)}"
+                ch_share_url = f"https://t.me/share/url?url={quote(share_link)}&text={quote(ch_share_text)}"
 
                 kb = json.dumps({"inline_keyboard": [
                     [{"text": "🛍️ Buy Now", "web_app": {"url": f"{web_app_url}/product/{post_id}"}}],
@@ -197,8 +202,13 @@ async def _send_approve_notifications(post_id: int, post_data: dict):
             f"Tap below to view details!"
         )
         from urllib.parse import quote
+        bot_username = settings.BOT_USERNAME
+        if bot_username:
+            user_share_link = f"https://t.me/{bot_username}?startapp=product_{post_id}"
+        else:
+            user_share_link = f"{web_app_url}/product/{post_id}"
         share_text = f"Check out this listing: {post_data['title']} - {post_data['price']} ETB"
-        share_url = f"https://t.me/share/url?url={quote(f'{web_app_url}/product/{post_id}')}&text={quote(share_text)}"
+        share_url = f"https://t.me/share/url?url={quote(user_share_link)}&text={quote(share_text)}"
 
         kb = json.dumps({"inline_keyboard": [
             [{"text": "👀 View Listing", "web_app": {"url": f"{web_app_url}/product/{post_id}?t={timestamp}"}}],
