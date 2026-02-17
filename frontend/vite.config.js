@@ -6,6 +6,7 @@ export default defineConfig({
   plugins: [react()],
   build: {
     target: 'es2018',  // Support older Telegram Android WebViews
+    cssTarget: 'chrome61',  // Transpile modern CSS (oklch, @layer) for older browsers
   },
   server: {
     host: '127.0.0.1',
