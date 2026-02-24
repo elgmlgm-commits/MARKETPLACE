@@ -1,8 +1,10 @@
 import React, { useEffect, useState, useRef, useCallback } from 'react';
 import { useParams, Link, useNavigate } from 'react-router-dom';
 import api, { API_URL } from '../lib/api';
-import { ArrowLeft, User, Edit, Heart, Star, Trash2, Send } from 'lucide-react';
+import { ArrowLeft, User, Edit, Heart, Star, Trash2, Send, Share2, X, Maximize2 } from 'lucide-react';
 import ProductCard from '../components/ProductCard';
+
+const BOT_USERNAME = import.meta.env.VITE_BOT_USERNAME || 'ShopTeraETHbot';
 
 const ProductDetail = () => {
     const { id } = useParams();
@@ -18,12 +20,20 @@ const ProductDetail = () => {
     const [formData, setFormData] = useState({});
 
     const [morePosts, setMorePosts] = useState([]);
+    const [similarPosts, setSimilarPosts] = useState([]);
 
     // Comments & Rating
     const [comments, setComments] = useState([]);
     const [newRating, setNewRating] = useState(0);
     const [newComment, setNewComment] = useState('');
     const [submittingComment, setSubmittingComment] = useState(false);
+
+    // Fullscreen image
+    const [fullscreenIdx, setFullscreenIdx] = useState(null);
+
+    // Message templates
+    const [showOfferModal, setShowOfferModal] = useState(false);
+    const [offerAmount, setOfferAmount] = useState('');
 
     // Swipe handling — hooks must be before any early returns
     const touchStartX = useRef(0);
@@ -91,6 +101,16 @@ const ProductDetail = () => {
                     }
                 }
 
+                // Fetch similar listings (same category)
+                if (res.data.category_id) {
+                    try {
+                        const simRes = await api.get(`/posts/?category_id=${res.data.category_id}&limit=10`);
+                        setSimilarPosts(simRes.data.filter(p => p.id !== res.data.id).slice(0, 6));
+                    } catch (err) {
+                        console.error("Failed to fetch similar posts", err);
+                    }
+                }
+
             } catch (e) {
                 console.error(e);
             } finally {
@@ -114,11 +134,26 @@ const ProductDetail = () => {
         if (!confirm("Are you sure you want to delete this listing?")) return;
         try {
             await api.delete(`/posts/${id}`);
-            // navigate('/'); // Need to import useNavigate properly
             window.location.href = '/';
         } catch (e) {
             alert("Failed to delete: " + e.message);
         }
+    };
+
+    const openChat = (text) => {
+        const encoded = encodeURIComponent(text);
+        if (post.contact_info) {
+            window.open(`https://t.me/${post.contact_info.replace('@', '')}?text=${encoded}`, '_blank');
+        } else if (post.phone) {
+            window.open(`sms:${post.phone}?body=${encoded}`, '_blank');
+        }
+    };
+
+    const handleShare = () => {
+        const shareLink = `https://t.me/${BOT_USERNAME}?startapp=product_${id}`;
+        const shareText = `Check out: ${post.title} - ${post.price} ETB`;
+        const shareUrl = `https://t.me/share/url?url=${encodeURIComponent(shareLink)}&text=${encodeURIComponent(shareText)}`;
+        window.open(shareUrl, '_blank');
     };
 
     if (loading) return <div className="p-4 text-center">Loading...</div>;
@@ -135,8 +170,96 @@ const ProductDetail = () => {
         return `${BACKEND_URL}/proxy/image/${img}`;
     };
 
+    const canContact = !isOwner && (post.contact_info || post.phone);
+
     return (
-        <div className="pb-32">
+        <div className="pb-40">
+
+            {/* Fullscreen Image Overlay */}
+            {fullscreenIdx !== null && (
+                <div className="fixed inset-0 z-50 bg-black flex flex-col">
+                    <div className="flex justify-between items-center px-4 py-3">
+                        <span className="text-white text-sm">{fullscreenIdx + 1} / {images.length}</span>
+                        <button
+                            onClick={() => setFullscreenIdx(null)}
+                            className="text-white p-2 rounded-full hover:bg-white/10"
+                        >
+                            <X size={24} />
+                        </button>
+                    </div>
+                    <div
+                        className="flex-1 flex overflow-hidden"
+                        onTouchStart={(e) => { touchStartX.current = e.touches[0].clientX; }}
+                        onTouchEnd={(e) => {
+                            const diff = touchStartX.current - e.changedTouches[0].clientX;
+                            if (diff > 50 && fullscreenIdx < images.length - 1) setFullscreenIdx(i => i + 1);
+                            else if (diff < -50 && fullscreenIdx > 0) setFullscreenIdx(i => i - 1);
+                        }}
+                    >
+                        <div
+                            className="flex h-full transition-transform duration-300 ease-out"
+                            style={{ transform: `translateX(-${fullscreenIdx * 100}%)`, width: `${images.length * 100}%` }}
+                        >
+                            {images.map((img, idx) => (
+                                <div key={idx} className="flex-shrink-0 flex items-center justify-center"
+                                    style={{ width: `${100 / images.length}%` }}>
+                                    <img
+                                        src={resolveUrl(img)}
+                                        className="max-w-full max-h-full object-contain"
+                                        alt={`Product ${idx + 1}`}
+                                    />
+                                </div>
+                            ))}
+                        </div>
+                    </div>
+                    {/* Dot indicators */}
+                    {images.length > 1 && (
+                        <div className="flex justify-center gap-1.5 py-4">
+                            {images.map((_, idx) => (
+                                <button key={idx} onClick={() => setFullscreenIdx(idx)}
+                                    className={`rounded-full transition-all ${fullscreenIdx === idx ? 'w-6 h-2 bg-white' : 'w-2 h-2 bg-white/40'}`}
+                                />
+                            ))}
+                        </div>
+                    )}
+                </div>
+            )}
+
+            {/* Offer Modal */}
+            {showOfferModal && (
+                <div className="fixed inset-0 z-50 flex items-end">
+                    <div className="absolute inset-0 bg-black/50" onClick={() => setShowOfferModal(false)} />
+                    <div className="relative w-full bg-white dark:bg-zinc-900 rounded-t-2xl p-5 space-y-4">
+                        <div className="flex items-center justify-between">
+                            <h3 className="text-lg font-bold">Make an Offer</h3>
+                            <button onClick={() => setShowOfferModal(false)} className="p-1 rounded-full hover:bg-gray-100 dark:hover:bg-zinc-800">
+                                <X size={20} />
+                            </button>
+                        </div>
+                        <p className="text-sm text-gray-500">Listed price: <span className="font-semibold text-gray-800 dark:text-gray-200">{post.price} ETB</span></p>
+                        <input
+                            type="number"
+                            value={offerAmount}
+                            onChange={e => setOfferAmount(e.target.value)}
+                            placeholder="Your offer (ETB)"
+                            className="w-full border dark:border-zinc-700 rounded-xl p-3 text-lg font-semibold dark:bg-zinc-800 focus:outline-none focus:ring-2 ring-blue-500"
+                            autoFocus
+                        />
+                        <button
+                            disabled={!offerAmount}
+                            onClick={() => {
+                                openChat(`Hi! I'd like to offer ${offerAmount} ETB for your listing "${post.title}". Is that acceptable?`);
+                                setShowOfferModal(false);
+                                setOfferAmount('');
+                            }}
+                            className="w-full bg-blue-600 text-white rounded-xl py-3 font-bold text-base disabled:opacity-40"
+                        >
+                            Send Offer
+                        </button>
+                    </div>
+                </div>
+            )}
+
             <div className="relative">
                 <Link to="/" className="absolute top-4 left-4 z-10 bg-white/50 p-2 rounded-full backdrop-blur-md hover:bg-white transition-colors">
                     <ArrowLeft size={20} />
@@ -147,18 +270,19 @@ const ProductDetail = () => {
                         <button onClick={() => navigate(`/edit/${id}`)} className="bg-white/90 p-2 rounded-full shadow text-blue-600">
                             <Edit size={20} />
                         </button>
-                        <button onClick={handleDelete} className="bg-white/90 p-2 rounded-full shadow text-red-600">
+                        <button onClick={handleDelete} className="bg-white/90 p-2 rounded-full shadow text-red-600 text-xs font-bold px-3">
                             Del
                         </button>
                     </div>
                 )}
 
-                {/* Swipeable Image Gallery */}
+                {/* Swipeable Image Gallery — tap to fullscreen */}
                 <div
-                    className="aspect-square bg-gray-200 dark:bg-zinc-800 relative select-none overflow-hidden"
+                    className="aspect-square bg-gray-200 dark:bg-zinc-800 relative select-none overflow-hidden cursor-zoom-in"
                     onTouchStart={handleTouchStart}
                     onTouchMove={handleTouchMove}
                     onTouchEnd={handleTouchEnd}
+                    onClick={() => images.length > 0 && setFullscreenIdx(activeIdx)}
                 >
                     <div
                         className="flex h-full transition-transform duration-300 ease-out"
@@ -177,6 +301,13 @@ const ProductDetail = () => {
                             <div className="w-full h-full flex items-center justify-center text-gray-400">No Image</div>
                         )}
                     </div>
+
+                    {/* Fullscreen hint */}
+                    {images.length > 0 && (
+                        <div className="absolute top-4 right-4 bg-black/50 text-white p-1.5 rounded-full pointer-events-none">
+                            <Maximize2 size={14} />
+                        </div>
+                    )}
 
                     {/* Image Counter */}
                     {images.length > 1 && (
@@ -214,29 +345,41 @@ const ProductDetail = () => {
                     </div>
                 ) : (
                     <>
+                        {/* Title + Price + Actions */}
                         <h1 className="text-2xl font-bold">{post.title}</h1>
-                        <div className="flex items-center gap-3 flex-wrap">
+                        <div className="flex items-center gap-3 flex-wrap mt-1">
                             <span className="text-xl font-bold text-blue-600 dark:text-blue-400">{post.price} ETB</span>
                             {post.is_negotiable && (
                                 <span className="px-3 py-1 bg-green-100 dark:bg-green-900/30 text-green-700 dark:text-green-400 text-sm font-medium rounded-full">
                                     Negotiable
                                 </span>
                             )}
-                            <button
-                                onClick={async () => {
-                                    try {
-                                        await api.post(`/posts/${id}/favorite`);
-                                        setIsLiked(!isLiked);
-                                    } catch (e) {
-                                        console.error("Fav failed", e);
-                                    }
-                                }}
-                                className={`p-2 rounded-full transition-colors ${isLiked ? 'bg-red-500 text-white' : 'bg-gray-100 dark:bg-zinc-800 text-gray-500 hover:bg-gray-200'}`}
-                            >
-                                <Heart size={24} fill={isLiked ? "currentColor" : "none"} />
-                            </button>
+                            <div className="flex gap-2 ml-auto">
+                                {/* Share Button */}
+                                <button
+                                    onClick={handleShare}
+                                    className="p-2 rounded-full bg-gray-100 dark:bg-zinc-800 text-gray-500 hover:bg-gray-200 dark:hover:bg-zinc-700 transition-colors"
+                                >
+                                    <Share2 size={20} />
+                                </button>
+                                {/* Favorite Button */}
+                                <button
+                                    onClick={async () => {
+                                        try {
+                                            await api.post(`/posts/${id}/favorite`);
+                                            setIsLiked(!isLiked);
+                                        } catch (e) {
+                                            console.error("Fav failed", e);
+                                        }
+                                    }}
+                                    className={`p-2 rounded-full transition-colors ${isLiked ? 'bg-red-500 text-white' : 'bg-gray-100 dark:bg-zinc-800 text-gray-500 hover:bg-gray-200'}`}
+                                >
+                                    <Heart size={20} fill={isLiked ? "currentColor" : "none"} />
+                                </button>
+                            </div>
                         </div>
 
+                        {/* Seller Info */}
                         <div className="mt-4 flex items-center gap-3 p-3 bg-gray-100 dark:bg-zinc-800 rounded-lg">
                             <div className="w-10 h-10 bg-gray-300 rounded-full flex items-center justify-center">
                                 <User size={20} />
@@ -244,37 +387,22 @@ const ProductDetail = () => {
                             <div className="flex-1">
                                 <p className="text-sm font-semibold">Seller Info</p>
                                 <p className="text-sm text-gray-500 flex flex-col">
-                                    {/* Name or Username */}
                                     <span className="font-bold text-gray-700 dark:text-gray-300">
                                         {post.seller_name ? post.seller_name : (post.contact_info ? `@${post.contact_info.replace('@', '')}` : 'No Name')}
                                     </span>
-
-                                    {/* Contact Method */}
                                     <span className="text-xs flex items-center gap-2 mt-1">
                                         {post.contact_info ? (
-                                            <a
-                                                href={`https://t.me/${post.contact_info.replace('@', '')}`}
-                                                target="_blank"
-                                                className="text-blue-600 dark:text-blue-400 hover:underline"
-                                            >
+                                            <a href={`https://t.me/${post.contact_info.replace('@', '')}`} target="_blank" className="text-blue-600 dark:text-blue-400 hover:underline">
                                                 @{post.contact_info.replace('@', '')}
                                             </a>
                                         ) : post.phone && (
-                                            <a
-                                                href={`sms:${post.phone}`}
-                                                className="text-purple-600 dark:text-purple-400 hover:underline"
-                                            >
+                                            <a href={`sms:${post.phone}`} className="text-purple-600 dark:text-purple-400 hover:underline">
                                                 📱 SMS Available
                                             </a>
                                         )}
-                                        {post.contact_info && post.phone && (
-                                            <span>•</span>
-                                        )}
+                                        {post.contact_info && post.phone && <span>•</span>}
                                         {post.phone && (
-                                            <a
-                                                href={`tel:${post.phone}`}
-                                                className="text-green-600 dark:text-green-400 hover:underline"
-                                            >
+                                            <a href={`tel:${post.phone}`} className="text-green-600 dark:text-green-400 hover:underline">
                                                 {post.phone}
                                             </a>
                                         )}
@@ -283,6 +411,28 @@ const ProductDetail = () => {
                             </div>
                         </div>
 
+                        {/* Message Template Buttons */}
+                        {canContact && (
+                            <div className="mt-4 space-y-2">
+                                <p className="text-xs font-semibold text-gray-500 uppercase tracking-wide">Quick Message</p>
+                                <div className="flex gap-2">
+                                    <button
+                                        onClick={() => openChat(`Hi! Is "${post.title}" still available?`)}
+                                        className="flex-1 py-2.5 px-3 border-2 border-blue-400 text-blue-600 dark:text-blue-400 rounded-xl text-sm font-semibold hover:bg-blue-50 dark:hover:bg-blue-900/20 transition-colors"
+                                    >
+                                        ✅ Is this Available?
+                                    </button>
+                                    <button
+                                        onClick={() => setShowOfferModal(true)}
+                                        className="flex-1 py-2.5 px-3 border-2 border-orange-400 text-orange-600 dark:text-orange-400 rounded-xl text-sm font-semibold hover:bg-orange-50 dark:hover:bg-orange-900/20 transition-colors"
+                                    >
+                                        💰 Make an Offer
+                                    </button>
+                                </div>
+                            </div>
+                        )}
+
+                        {/* Description */}
                         <div className="mt-6">
                             <h3 className="font-semibold mb-2">Description</h3>
                             <p className="text-gray-600 dark:text-gray-300 leading-relaxed whitespace-pre-wrap">
@@ -305,7 +455,6 @@ const ProductDetail = () => {
 
                             {/* Write a review */}
                             {!isOwner && (() => {
-                                // Check if user already has a review
                                 const tgUser = window.Telegram?.WebApp?.initDataUnsafe?.user;
                                 const userReview = tgUser ? comments.find(c => c.telegram_id === tgUser.id) : null;
 
@@ -316,15 +465,8 @@ const ProductDetail = () => {
                                         </p>
                                         <div className="flex gap-1 mb-2">
                                             {[1, 2, 3, 4, 5].map(star => (
-                                                <button
-                                                    key={star}
-                                                    onClick={() => setNewRating(star)}
-                                                    className="p-0.5"
-                                                >
-                                                    <Star
-                                                        size={24}
-                                                        className={star <= newRating ? 'text-yellow-500 fill-yellow-500' : 'text-gray-300 dark:text-zinc-600'}
-                                                    />
+                                                <button key={star} onClick={() => setNewRating(star)} className="p-0.5">
+                                                    <Star size={24} className={star <= newRating ? 'text-yellow-500 fill-yellow-500' : 'text-gray-300 dark:text-zinc-600'} />
                                                 </button>
                                             ))}
                                         </div>
@@ -342,22 +484,14 @@ const ProductDetail = () => {
                                                     onClick={async () => {
                                                         setSubmittingComment(true);
                                                         try {
-                                                            const res = await api.post(`/posts/${id}/comments`, {
-                                                                rating: newRating,
-                                                                text: newComment || null
-                                                            });
-
-                                                            // If updating, replace existing comment
+                                                            const res = await api.post(`/posts/${id}/comments`, { rating: newRating, text: newComment || null });
                                                             if (userReview) {
                                                                 setComments(comments.map(c => c.id === res.data.id ? res.data : c));
                                                             } else {
                                                                 setComments([res.data, ...comments]);
                                                             }
-
                                                             setNewRating(0);
                                                             setNewComment('');
-
-                                                            // Refetch post to get updated stats
                                                             const updatedPost = await api.get(`/posts/${id}`);
                                                             setPost(updatedPost.data);
                                                         } catch (e) {
@@ -406,10 +540,7 @@ const ProductDetail = () => {
                                                                 try {
                                                                     await api.delete(`/posts/${id}/comments/${c.id}`);
                                                                     setComments(comments.filter(x => x.id !== c.id));
-                                                                    setPost(prev => ({
-                                                                        ...prev,
-                                                                        comment_count: Math.max(0, (prev.comment_count || 0) - 1)
-                                                                    }));
+                                                                    setPost(prev => ({ ...prev, comment_count: Math.max(0, (prev.comment_count || 0) - 1) }));
                                                                 } catch (e) {
                                                                     console.error("Delete comment failed", e);
                                                                 }
@@ -428,54 +559,71 @@ const ProductDetail = () => {
                                 </div>
                             )}
                         </div>
-                    </>
-                )}
 
-                {/* More From Seller */}
-                {morePosts.length > 0 && (
-                    <div className="mt-8 mb-20 animate-in fade-in slide-in-from-bottom-4">
-                        <div className="flex justify-between items-center mb-3">
-                            <h3 className="font-bold text-lg text-gray-800 dark:text-gray-100">More from this Seller</h3>
-                        </div>
-                        <div className="flex gap-4 overflow-x-auto pb-4 -mx-4 px-4 scrollbar-hide">
-                            {morePosts.map(p => (
-                                <div key={p.id} className="w-40 flex-shrink-0">
-                                    <ProductCard post={p} />
+                        {/* More From Seller */}
+                        {morePosts.length > 0 && (
+                            <div className="mt-8 animate-in fade-in slide-in-from-bottom-4">
+                                <h3 className="font-bold text-lg text-gray-800 dark:text-gray-100 mb-3">More from this Seller</h3>
+                                <div className="flex gap-3 overflow-x-auto pb-4 -mx-4 px-4 scrollbar-hide">
+                                    {morePosts.map(p => (
+                                        <div key={p.id} className="w-36 flex-shrink-0">
+                                            <ProductCard post={p} />
+                                        </div>
+                                    ))}
                                 </div>
-                            ))}
-                        </div>
-                    </div>
+                            </div>
+                        )}
+
+                        {/* Similar Listings */}
+                        {similarPosts.length > 0 && (
+                            <div className="mt-8 mb-4 animate-in fade-in slide-in-from-bottom-4">
+                                <h3 className="font-bold text-lg text-gray-800 dark:text-gray-100 mb-3">Similar Listings</h3>
+                                <div className="flex gap-3 overflow-x-auto pb-4 -mx-4 px-4 scrollbar-hide">
+                                    {similarPosts.map(p => (
+                                        <div key={p.id} className="w-36 flex-shrink-0">
+                                            <ProductCard post={p} />
+                                        </div>
+                                    ))}
+                                </div>
+                            </div>
+                        )}
+                    </>
                 )}
             </div>
 
-            {
-                !isEditing && (
-                    <div className="fixed bottom-16 left-0 right-0 p-4 bg-white dark:bg-zinc-900 border-t border-gray-200 dark:border-zinc-800 flex gap-3">
+            {/* Fixed Bottom Action Bar */}
+            {!isEditing && (
+                <div className="fixed bottom-16 left-0 right-0 bg-white dark:bg-zinc-900 border-t border-gray-200 dark:border-zinc-800 px-4 pt-3 pb-3 space-y-2">
+                    {/* Contact Buttons */}
+                    <div className="flex gap-2">
                         {post.contact_info ? (
-                            <a href={`https://t.me/${post.contact_info.replace('@', '').replace('https://t.me/', '')}`}
+                            <a
+                                href={`https://t.me/${post.contact_info.replace('@', '').replace('https://t.me/', '')}`}
                                 target="_blank"
-                                className="flex-1 block text-center btn btn-primary py-3 text-lg bg-blue-500 hover:bg-blue-600"
+                                className="flex-1 block text-center btn btn-primary py-3 text-base font-bold bg-blue-500 hover:bg-blue-600 rounded-xl text-white"
                             >
                                 💬 Chat
                             </a>
                         ) : post.phone && (
-                            <a href={`sms:${post.phone}`}
-                                className="flex-1 block text-center btn btn-primary py-3 text-lg bg-purple-500 hover:bg-purple-600"
+                            <a
+                                href={`sms:${post.phone}`}
+                                className="flex-1 block text-center btn btn-primary py-3 text-base font-bold bg-purple-500 hover:bg-purple-600 rounded-xl text-white"
                             >
                                 💬 SMS
                             </a>
                         )}
                         {post.phone && (
-                            <a href={`tel:${post.phone}`}
-                                className="flex-1 block text-center btn btn-primary py-3 text-lg bg-green-500 hover:bg-green-600"
+                            <a
+                                href={`tel:${post.phone}`}
+                                className="flex-1 block text-center btn btn-primary py-3 text-base font-bold bg-green-500 hover:bg-green-600 rounded-xl text-white"
                             >
                                 📞 Call
                             </a>
                         )}
                     </div>
-                )
-            }
-        </div >
+                </div>
+            )}
+        </div>
     );
 };
 
