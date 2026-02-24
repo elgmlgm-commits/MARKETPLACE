@@ -188,7 +188,7 @@ const ProductDetail = () => {
                         </button>
                     </div>
                     <div
-                        className="flex-1 flex overflow-hidden"
+                        className="flex-1 relative"
                         onTouchStart={(e) => { touchStartX.current = e.touches[0].clientX; }}
                         onTouchEnd={(e) => {
                             const diff = touchStartX.current - e.changedTouches[0].clientX;
@@ -196,21 +196,12 @@ const ProductDetail = () => {
                             else if (diff < -50 && fullscreenIdx > 0) setFullscreenIdx(i => i - 1);
                         }}
                     >
-                        <div
-                            className="flex h-full transition-transform duration-300 ease-out"
-                            style={{ transform: `translateX(-${fullscreenIdx * 100}%)`, width: `${images.length * 100}%` }}
-                        >
-                            {images.map((img, idx) => (
-                                <div key={idx} className="flex-shrink-0 flex items-center justify-center"
-                                    style={{ width: `${100 / images.length}%` }}>
-                                    <img
-                                        src={resolveUrl(img)}
-                                        className="max-w-full max-h-full object-contain"
-                                        alt={`Product ${idx + 1}`}
-                                    />
-                                </div>
-                            ))}
-                        </div>
+                        <img
+                            key={fullscreenIdx}
+                            src={resolveUrl(images[fullscreenIdx])}
+                            className="absolute inset-0 w-full h-full object-contain"
+                            alt={`Product ${fullscreenIdx + 1}`}
+                        />
                     </div>
                     {/* Dot indicators */}
                     {images.length > 1 && (
@@ -270,8 +261,8 @@ const ProductDetail = () => {
                         <button onClick={() => navigate(`/edit/${id}`)} className="bg-white/90 p-2 rounded-full shadow text-blue-600">
                             <Edit size={20} />
                         </button>
-                        <button onClick={handleDelete} className="bg-white/90 p-2 rounded-full shadow text-red-600 text-xs font-bold px-3">
-                            Del
+                        <button onClick={handleDelete} className="bg-white/90 p-2 rounded-full shadow text-red-600">
+                            <Trash2 size={20} />
                         </button>
                     </div>
                 )}
