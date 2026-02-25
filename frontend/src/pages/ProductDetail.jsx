@@ -255,9 +255,9 @@ const ProductDetail = () => {
 
             {/* Share Sheet */}
             {showShareSheet && (
-                <div className="fixed inset-0 z-50 flex items-end">
+                <div className="fixed inset-0 z-50">
                     <div className="absolute inset-0 bg-black/40" onClick={() => setShowShareSheet(false)} />
-                    <div className="relative w-full bg-white dark:bg-zinc-900 rounded-t-2xl shadow-2xl">
+                    <div className="absolute bottom-16 left-0 right-0 bg-white dark:bg-zinc-900 rounded-t-2xl shadow-2xl">
                         <div className="flex justify-center pt-3 pb-1">
                             <div className="w-10 h-1 bg-gray-300 dark:bg-zinc-600 rounded-full" />
                         </div>
