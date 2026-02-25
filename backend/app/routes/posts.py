@@ -80,14 +80,21 @@ def get_categories_grouped(db: Session = Depends(database.get_db)):
             children_map.setdefault(c.parent_id, []).append(c)
 
     result = []
+    other = None
     for p in parents:
         kids = children_map.get(p.id, [])
-        result.append({
+        entry = {
             "id": p.id,
             "name": p.name,
             "emoji": p.emoji,
             "children": [{"id": k.id, "name": k.name} for k in kids],
-        })
+        }
+        if p.name == "Other":
+            other = entry
+        else:
+            result.append(entry)
+    if other:
+        result.append(other)
     return result
 
 
