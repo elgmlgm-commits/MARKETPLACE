@@ -220,7 +220,7 @@ const ProductDetail = () => {
             {showOfferModal && (
                 <div className="fixed inset-0 z-50 flex items-end">
                     <div className="absolute inset-0 bg-black/50" onClick={() => setShowOfferModal(false)} />
-                    <div className="relative w-full bg-white dark:bg-zinc-900 rounded-t-2xl p-5 space-y-4">
+                    <div className="relative w-full bg-white dark:bg-zinc-900 rounded-t-2xl p-5 space-y-4 pb-8 max-h-[90vh] overflow-y-auto">
                         <div className="flex items-center justify-between">
                             <h3 className="text-lg font-bold">Make an Offer</h3>
                             <button onClick={() => setShowOfferModal(false)} className="p-1 rounded-full hover:bg-gray-100 dark:hover:bg-zinc-800">
@@ -345,7 +345,7 @@ const ProductDetail = () => {
                                     Negotiable
                                 </span>
                             )}
-                            <div className="flex gap-2 ml-auto">
+                            <div className="flex gap-3 ml-auto">
                                 {/* Share Button */}
                                 <button
                                     onClick={handleShare}
