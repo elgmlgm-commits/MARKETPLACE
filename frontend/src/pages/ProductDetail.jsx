@@ -1,7 +1,7 @@
 import React, { useEffect, useState, useRef, useCallback } from 'react';
 import { useParams, Link, useNavigate } from 'react-router-dom';
 import api, { API_URL } from '../lib/api';
-import { ArrowLeft, User, Edit, Heart, Star, Trash2, Send, Share2, X, Maximize2, Link2 } from 'lucide-react';
+import { ArrowLeft, User, Edit, Heart, Star, Trash2, Send, Share, X, Maximize2, Link2 } from 'lucide-react';
 import { FaTelegram, FaWhatsapp, FaFacebook } from 'react-icons/fa';
 import { FaXTwitter } from 'react-icons/fa6';
 import ProductCard from '../components/ProductCard';
@@ -397,13 +397,13 @@ const ProductDetail = () => {
                                     Negotiable
                                 </span>
                             )}
-                            <div className="flex gap-3 ml-auto items-center">
+                            <div className="flex gap-5 ml-auto items-center">
                                 {/* Share Button */}
                                 <button
                                     onClick={handleShare}
                                     className="p-2 rounded-full bg-gray-100 dark:bg-zinc-800 text-gray-500 hover:bg-gray-200 dark:hover:bg-zinc-700 transition-colors"
                                 >
-                                    <Share2 size={20} />
+                                    <Share size={20} />
                                 </button>
                                 {/* Favorite Button */}
                                 <button
