@@ -155,29 +155,27 @@ const ProductDetail = () => {
 
     const getShareLink = () => `https://t.me/${BOT_USERNAME}?startapp=product_${id}`;
 
+    const openExternalLink = (url) => {
+        const tg = window.Telegram?.WebApp;
+        if (tg?.openLink) tg.openLink(url);
+        else window.open(url, '_blank');
+    };
+
     const handleShare = async () => {
         const shareLink = getShareLink();
         const shareText = `Check out: ${post.title} - ${post.price} ETB`;
-        const fullText = `${shareText}\n${shareLink}`;
 
-        // 1. Try native Web Share API (works on most modern mobile browsers)
+        // Try native Web Share API — works in standard browsers outside Telegram
         if (navigator.share) {
             try {
                 await navigator.share({ title: post.title, text: shareText, url: shareLink });
                 return;
             } catch (e) {
-                if (e.name === 'AbortError') return; // user cancelled — stop here
+                if (e.name === 'AbortError') return; // user cancelled
             }
         }
 
-        // 2. Android Intent URL — triggers the real native OS share chooser
-        const isAndroid = /android/i.test(navigator.userAgent);
-        if (isAndroid) {
-            window.location.href = `intent:#Intent;action=android.intent.action.SEND;type=text/plain;S.android.intent.extra.TEXT=${encodeURIComponent(fullText)};end`;
-            return;
-        }
-
-        // 3. iOS / desktop fallback — show custom sheet
+        // Fallback: custom share sheet (Telegram WebView blocks intent:// and navigator.share)
         setShowShareSheet(true);
     };
 
@@ -274,14 +272,14 @@ const ProductDetail = () => {
                                 { label: 'Facebook', emoji: '📘', url: `https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(getShareLink())}` },
                                 { label: 'SMS', emoji: '📱', url: `sms:?body=${encodeURIComponent(`Check out: ${post.title} - ${post.price} ETB\n${getShareLink()}`)}` },
                             ].map(({ label, emoji, url }) => (
-                                <a key={label} href={url} target="_blank" rel="noopener noreferrer"
-                                    onClick={() => setShowShareSheet(false)}
+                                <button key={label}
+                                    onClick={() => { openExternalLink(url); setShowShareSheet(false); }}
                                     className="flex flex-col items-center gap-2">
                                     <div className="w-14 h-14 bg-gray-100 dark:bg-zinc-800 rounded-2xl flex items-center justify-center text-2xl">
                                         {emoji}
                                     </div>
                                     <span className="text-xs text-gray-600 dark:text-gray-400">{label}</span>
-                                </a>
+                                </button>
                             ))}
                         </div>
                         <div className="mx-5 mt-5">
