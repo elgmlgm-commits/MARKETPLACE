@@ -158,6 +158,11 @@ const ProductDetail = () => {
     const getShareLink = () => `https://t.me/${BOT_USERNAME}?startapp=product_${id}`;
 
     const openExternalLink = (url) => {
+        // sms:, tel:, mailto: must use location.href — Telegram.openLink only handles https
+        if (!url.startsWith('http')) {
+            window.location.href = url;
+            return;
+        }
         const tg = window.Telegram?.WebApp;
         if (tg?.openLink) tg.openLink(url);
         else window.open(url, '_blank');
