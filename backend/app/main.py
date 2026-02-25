@@ -37,6 +37,79 @@ app.mount("/static", StaticFiles(directory="static"), name="static")
 def read_root():
     return {"message": "Welcome to Marketplace API"}
 
+
+from fastapi.responses import HTMLResponse
+
+@app.get("/share/product/{post_id}", response_class=HTMLResponse)
+def share_product(post_id: int):
+    from .database import SessionLocal
+    from . import models
+    from .config import settings, get_bot_username
+
+    db = SessionLocal()
+    post = db.query(models.Post).filter(models.Post.id == post_id).first()
+    db.close()
+
+    backend_url = settings.BACKEND_URL
+    bot_username = get_bot_username()
+    deep_link = f"https://t.me/{bot_username}?startapp=product_{post_id}"
+
+    if not post:
+        # Redirect to bot even if post not found
+        return HTMLResponse(
+            content=f'<html><head><meta http-equiv="refresh" content="0;url={deep_link}"></head></html>',
+            status_code=302,
+        )
+
+    title = post.title or "Shoptera Listing"
+    description = (post.description or "")[:200] or "Check out this listing on Shoptera"
+    price = f"{post.price} ETB" if post.price else ""
+    if price:
+        description = f"{price} — {description}"
+
+    # Pick first image via proxy
+    image_url = ""
+    if post.images:
+        imgs = post.images if isinstance(post.images, list) else []
+        if imgs:
+            first = imgs[0]
+            # Could be a file_id string or a URL
+            if first.startswith("http"):
+                image_url = first
+            else:
+                image_url = f"{backend_url}/proxy/image/{first}"
+
+    share_page_url = f"{backend_url}/share/product/{post_id}"
+
+    html = f"""<!DOCTYPE html>
+<html prefix="og: https://ogp.me/ns#">
+<head>
+  <meta charset="utf-8" />
+  <title>{title}</title>
+  <meta name="description" content="{description}" />
+
+  <!-- Open Graph -->
+  <meta property="og:type" content="website" />
+  <meta property="og:url" content="{share_page_url}" />
+  <meta property="og:title" content="{title}" />
+  <meta property="og:description" content="{description}" />
+  {"<meta property='og:image' content='" + image_url + "' />" if image_url else ""}
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta property="og:site_name" content="Shoptera" />
+
+  <!-- Redirect to Telegram deep link -->
+  <meta http-equiv="refresh" content="0;url={deep_link}" />
+</head>
+<body>
+  <p>Redirecting to listing... <a href="{deep_link}">Click here</a> if not redirected.</p>
+  <script>window.location.replace("{deep_link}");</script>
+</body>
+</html>"""
+
+    return HTMLResponse(content=html)
+
+
 @app.get("/seed_db")
 def seed_db():
     from .database import SessionLocal

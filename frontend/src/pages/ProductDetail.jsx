@@ -156,6 +156,7 @@ const ProductDetail = () => {
     };
 
     const getShareLink = () => `https://t.me/${BOT_USERNAME}?startapp=product_${id}`;
+    const getSharePageUrl = () => `${API_URL}/share/product/${id}`;
 
     const openExternalLink = (url) => {
         // sms:, tel:, mailto: must use location.href — Telegram.openLink only handles https
@@ -276,7 +277,7 @@ const ProductDetail = () => {
                             {[
                                 { label: 'Telegram', icon: <FaTelegram size={32} className="text-[#229ED9]" />, url: `https://t.me/share/url?url=${encodeURIComponent(getShareLink())}&text=${encodeURIComponent(`Check out: ${post.title} - ${post.price} ETB`)}` },
                                 { label: 'WhatsApp', icon: <FaWhatsapp size={32} className="text-[#25D366]" />, url: `https://wa.me/?text=${encodeURIComponent(`Check out: ${post.title} - ${post.price} ETB\n${getShareLink()}`)}` },
-                                { label: 'Facebook', icon: <FaFacebook size={32} className="text-[#1877F2]" />, url: `https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(getShareLink())}` },
+                                { label: 'Facebook', icon: <FaFacebook size={32} className="text-[#1877F2]" />, url: `https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(getSharePageUrl())}` },
                                 { label: 'X / Twitter', icon: <FaXTwitter size={32} className="text-black dark:text-white" />, url: `https://twitter.com/intent/tweet?text=${encodeURIComponent(`Check out: ${post.title} - ${post.price} ETB`)}&url=${encodeURIComponent(getShareLink())}` },
                             ].map(({ label, icon, url }) => (
                                 <button key={label}
