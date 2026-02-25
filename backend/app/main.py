@@ -49,8 +49,9 @@ def seed_db():
             "Mobile Phones", "Tablets", "Phone Accessories", "Chargers & Cables",
         ],
         "Electronics|💻": [
-            "Laptops", "Desktops", "TVs & Monitors", "Speakers & Headphones",
-            "Cameras", "Game Consoles", "Printers",
+            "Laptops", "Desktops", "Computers & Accessories", "TVs & Monitors",
+            "Speakers & Headphones", "Cameras", "Game Consoles", "Printers",
+            "Servers & Networking",
         ],
         "Vehicles|🚗": [
             "Cars", "Motorcycles", "Bajaj & Tuk-Tuk", "Spare Parts",
