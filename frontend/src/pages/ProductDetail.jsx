@@ -299,40 +299,6 @@ const ProductDetail = () => {
                 </div>
             )}
 
-            {/* Offer Modal */}
-            {showOfferModal && (
-                <div className="fixed inset-0 z-50 flex items-end">
-                    <div className="absolute inset-0 bg-black/50" onClick={() => setShowOfferModal(false)} />
-                    <div className="relative w-full bg-white dark:bg-zinc-900 rounded-t-2xl p-5 space-y-4 pb-8 max-h-[90vh] overflow-y-auto">
-                        <div className="flex items-center justify-between">
-                            <h3 className="text-lg font-bold">Make an Offer</h3>
-                            <button onClick={() => setShowOfferModal(false)} className="p-1 rounded-full hover:bg-gray-100 dark:hover:bg-zinc-800">
-                                <X size={20} />
-                            </button>
-                        </div>
-                        <p className="text-sm text-gray-500">Listed price: <span className="font-semibold text-gray-800 dark:text-gray-200">{post.price} ETB</span></p>
-                        <input
-                            type="number"
-                            value={offerAmount}
-                            onChange={e => setOfferAmount(e.target.value)}
-                            placeholder="Your offer (ETB)"
-                            className="w-full border dark:border-zinc-700 rounded-xl p-3 text-lg font-semibold dark:bg-zinc-800 focus:outline-none focus:ring-2 ring-blue-500"
-                            autoFocus
-                        />
-                        <button
-                            disabled={!offerAmount}
-                            onClick={() => {
-                                openChat(`Hi! I'd like to offer ${offerAmount} ETB for your listing "${post.title}". Is that acceptable?`);
-                                setShowOfferModal(false);
-                                setOfferAmount('');
-                            }}
-                            className="w-full bg-blue-600 text-white rounded-xl py-3 font-bold text-base disabled:opacity-40"
-                        >
-                            Send Offer
-                        </button>
-                    </div>
-                </div>
-            )}
 
             <div className="relative">
                 <Link to="/" className="absolute top-4 left-4 z-10 bg-white/50 p-2 rounded-full backdrop-blur-md hover:bg-white transition-colors">
@@ -497,12 +463,38 @@ const ProductDetail = () => {
                                         ✅ Is this Available?
                                     </button>
                                     <button
-                                        onClick={() => setShowOfferModal(true)}
-                                        className="flex-1 py-2.5 px-3 border-2 border-orange-400 text-orange-600 dark:text-orange-400 rounded-xl text-sm font-semibold hover:bg-orange-50 dark:hover:bg-orange-900/20 transition-colors"
+                                        onClick={() => setShowOfferModal(v => !v)}
+                                        className={`flex-1 py-2.5 px-3 border-2 rounded-xl text-sm font-semibold transition-colors ${showOfferModal ? 'bg-orange-500 border-orange-500 text-white' : 'border-orange-400 text-orange-600 dark:text-orange-400 hover:bg-orange-50 dark:hover:bg-orange-900/20'}`}
                                     >
                                         💰 Make an Offer
                                     </button>
                                 </div>
+                                {/* Inline offer input — avoids keyboard/modal issues */}
+                                {showOfferModal && (
+                                    <div className="mt-2 p-3 bg-orange-50 dark:bg-orange-900/20 border border-orange-200 dark:border-orange-800 rounded-xl space-y-2">
+                                        <p className="text-xs text-gray-500">Listed price: <span className="font-semibold text-gray-800 dark:text-gray-200">{post.price} ETB</span></p>
+                                        <div className="flex gap-2">
+                                            <input
+                                                type="number"
+                                                value={offerAmount}
+                                                onChange={e => setOfferAmount(e.target.value)}
+                                                placeholder="Your offer (ETB)"
+                                                className="flex-1 border dark:border-zinc-700 rounded-xl px-3 py-2.5 text-base font-semibold dark:bg-zinc-800 focus:outline-none focus:ring-2 ring-orange-400"
+                                            />
+                                            <button
+                                                disabled={!offerAmount}
+                                                onClick={() => {
+                                                    openChat(`Hi! I'd like to offer ${offerAmount} ETB for your listing "${post.title}". Is that acceptable?`);
+                                                    setShowOfferModal(false);
+                                                    setOfferAmount('');
+                                                }}
+                                                className="bg-orange-500 text-white px-4 py-2.5 rounded-xl font-bold disabled:opacity-40 flex items-center gap-1"
+                                            >
+                                                <Send size={16} /> Send
+                                            </button>
+                                        </div>
+                                    </div>
+                                )}
                             </div>
                         )}
 
