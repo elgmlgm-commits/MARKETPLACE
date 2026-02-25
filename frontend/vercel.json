@@ -1,6 +1,10 @@
 {
     "rewrites": [
         {
+            "source": "/share/product/:path*",
+            "destination": "https://marketplace-90bl.onrender.com/share/product/:path*"
+        },
+        {
             "source": "/(.*)",
             "destination": "/index.html"
         }

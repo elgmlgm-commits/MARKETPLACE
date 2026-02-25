@@ -119,11 +119,13 @@ def share_product(post_id: int):
     if price:
         description = f"{price} — {description}"
 
-    share_page_url = f"{backend_url}/share/product/{post_id}"
+    # Use FRONTEND_URL for public-facing OG URLs so the Render backend URL is never exposed
+    frontend_url = settings.FRONTEND_URL.rstrip("/")
+    share_page_url = f"{frontend_url}/share/product/{post_id}"
 
     # Use the dedicated OG image endpoint (not the streaming proxy)
     has_image = bool(post.images and (post.images if isinstance(post.images, list) else []))
-    image_url = f"{backend_url}/share/product/{post_id}/image" if has_image else ""
+    image_url = f"{frontend_url}/share/product/{post_id}/image" if has_image else ""
 
     og_image_tags = ""
     if image_url:
