@@ -35,7 +35,8 @@ const ProductDetail = () => {
     const [showOfferModal, setShowOfferModal] = useState(false);
     const [offerAmount, setOfferAmount] = useState('');
 
-    // Share toast
+    // Share sheet
+    const [showShareSheet, setShowShareSheet] = useState(false);
     const [shareCopied, setShareCopied] = useState(false);
 
     // Swipe handling — hooks must be before any early returns
@@ -152,8 +153,10 @@ const ProductDetail = () => {
         }
     };
 
+    const getShareLink = () => `https://t.me/${BOT_USERNAME}?startapp=product_${id}`;
+
     const handleShare = async () => {
-        const shareLink = `https://t.me/${BOT_USERNAME}?startapp=product_${id}`;
+        const shareLink = getShareLink();
         const shareText = `Check out: ${post.title} - ${post.price} ETB`;
         if (navigator.share) {
             try {
@@ -163,7 +166,12 @@ const ProductDetail = () => {
                 if (e.name === 'AbortError') return; // user cancelled
             }
         }
-        // Fallback: copy to clipboard
+        // Fallback: show custom share sheet
+        setShowShareSheet(true);
+    };
+
+    const copyShareLink = async () => {
+        const shareLink = getShareLink();
         try {
             await navigator.clipboard.writeText(shareLink);
         } catch {
@@ -171,7 +179,7 @@ const ProductDetail = () => {
             return;
         }
         setShareCopied(true);
-        setTimeout(() => setShareCopied(false), 2500);
+        setTimeout(() => { setShareCopied(false); setShowShareSheet(false); }, 1500);
     };
 
     if (loading) return <div className="p-4 text-center">Loading...</div>;
@@ -231,6 +239,49 @@ const ProductDetail = () => {
                             ))}
                         </div>
                     )}
+                </div>
+            )}
+
+            {/* Share Sheet */}
+            {showShareSheet && (
+                <div className="fixed inset-0 z-50 flex items-end">
+                    <div className="absolute inset-0 bg-black/40" onClick={() => setShowShareSheet(false)} />
+                    <div className="relative w-full bg-white dark:bg-zinc-900 rounded-t-2xl shadow-2xl pb-8">
+                        <div className="flex justify-center pt-3 pb-1">
+                            <div className="w-10 h-1 bg-gray-300 dark:bg-zinc-600 rounded-full" />
+                        </div>
+                        <div className="flex items-center justify-between px-5 py-3 border-b border-gray-100 dark:border-zinc-800">
+                            <h3 className="text-base font-bold">Share listing</h3>
+                            <button onClick={() => setShowShareSheet(false)} className="p-1 rounded-full hover:bg-gray-100 dark:hover:bg-zinc-800">
+                                <X size={20} />
+                            </button>
+                        </div>
+                        <div className="grid grid-cols-4 gap-4 px-5 pt-5">
+                            {[
+                                { label: 'Telegram', emoji: '✈️', url: `https://t.me/share/url?url=${encodeURIComponent(getShareLink())}&text=${encodeURIComponent(`Check out: ${post.title} - ${post.price} ETB`)}` },
+                                { label: 'WhatsApp', emoji: '💬', url: `https://wa.me/?text=${encodeURIComponent(`Check out: ${post.title} - ${post.price} ETB\n${getShareLink()}`)}` },
+                                { label: 'Facebook', emoji: '📘', url: `https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(getShareLink())}` },
+                                { label: 'SMS', emoji: '📱', url: `sms:?body=${encodeURIComponent(`Check out: ${post.title} - ${post.price} ETB\n${getShareLink()}`)}` },
+                            ].map(({ label, emoji, url }) => (
+                                <a key={label} href={url} target="_blank" rel="noopener noreferrer"
+                                    onClick={() => setShowShareSheet(false)}
+                                    className="flex flex-col items-center gap-2">
+                                    <div className="w-14 h-14 bg-gray-100 dark:bg-zinc-800 rounded-2xl flex items-center justify-center text-2xl">
+                                        {emoji}
+                                    </div>
+                                    <span className="text-xs text-gray-600 dark:text-gray-400">{label}</span>
+                                </a>
+                            ))}
+                        </div>
+                        <div className="mx-5 mt-5">
+                            <button
+                                onClick={copyShareLink}
+                                className="w-full flex items-center justify-center gap-2 py-3.5 bg-gray-100 dark:bg-zinc-800 rounded-2xl text-sm font-semibold text-gray-700 dark:text-gray-200"
+                            >
+                                {shareCopied ? '✅ Copied!' : '🔗 Copy link'}
+                            </button>
+                        </div>
+                    </div>
                 </div>
             )}
 
@@ -365,19 +416,12 @@ const ProductDetail = () => {
                             )}
                             <div className="flex gap-3 ml-auto items-center">
                                 {/* Share Button */}
-                                <div className="relative">
-                                    <button
-                                        onClick={handleShare}
-                                        className="p-2 rounded-full bg-gray-100 dark:bg-zinc-800 text-gray-500 hover:bg-gray-200 dark:hover:bg-zinc-700 transition-colors"
-                                    >
-                                        <Share2 size={20} />
-                                    </button>
-                                    {shareCopied && (
-                                        <div className="absolute -top-9 left-1/2 -translate-x-1/2 whitespace-nowrap bg-gray-900 text-white text-xs px-2.5 py-1.5 rounded-lg shadow-lg pointer-events-none">
-                                            Link copied!
-                                        </div>
-                                    )}
-                                </div>
+                                <button
+                                    onClick={handleShare}
+                                    className="p-2 rounded-full bg-gray-100 dark:bg-zinc-800 text-gray-500 hover:bg-gray-200 dark:hover:bg-zinc-700 transition-colors"
+                                >
+                                    <Share2 size={20} />
+                                </button>
                                 {/* Favorite Button */}
                                 <button
                                     onClick={async () => {
