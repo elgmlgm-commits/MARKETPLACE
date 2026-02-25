@@ -110,8 +110,7 @@ def share_product(post_id: int):
 
     if not post:
         return HTMLResponse(
-            content=f'<html><head><meta http-equiv="refresh" content="0;url={deep_link}"></head></html>',
-            status_code=302,
+            content=f'<html><body><script>window.location.replace("{deep_link}");</script></body></html>',
         )
 
     title = post.title or "Shoptera Listing"
@@ -146,12 +145,10 @@ def share_product(post_id: int):
   <meta property="og:description" content="{description}" />
 {og_image_tags}
   <meta property="og:site_name" content="Shoptera" />
-
-  <!-- Redirect to Telegram deep link -->
-  <meta http-equiv="refresh" content="0;url={deep_link}" />
 </head>
 <body>
-  <p>Redirecting to listing... <a href="{deep_link}">Click here</a> if not redirected.</p>
+  <p>Opening listing... <a href="{deep_link}">Click here</a> to open in Telegram.</p>
+  <!-- JS redirect only — http-equiv would cause Facebook to follow and read Telegram's OG tags -->
   <script>window.location.replace("{deep_link}");</script>
 </body>
 </html>"""
