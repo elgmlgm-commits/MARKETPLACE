@@ -3,7 +3,7 @@ import { useParams, Link, useNavigate } from 'react-router-dom';
 import api, { API_URL } from '../lib/api';
 import { ArrowLeft, User, Edit, Heart, Star, Trash2, Send, Share2, X, Maximize2, Link2 } from 'lucide-react';
 import { FaTelegram, FaWhatsapp, FaFacebook } from 'react-icons/fa';
-import { MdSms } from 'react-icons/md';
+import { FaXTwitter } from 'react-icons/fa6';
 import ProductCard from '../components/ProductCard';
 
 const BOT_USERNAME = import.meta.env.VITE_BOT_USERNAME || 'ShopTeraETHbot';
@@ -277,7 +277,7 @@ const ProductDetail = () => {
                                 { label: 'Telegram', icon: <FaTelegram size={32} className="text-[#229ED9]" />, url: `https://t.me/share/url?url=${encodeURIComponent(getShareLink())}&text=${encodeURIComponent(`Check out: ${post.title} - ${post.price} ETB`)}` },
                                 { label: 'WhatsApp', icon: <FaWhatsapp size={32} className="text-[#25D366]" />, url: `https://wa.me/?text=${encodeURIComponent(`Check out: ${post.title} - ${post.price} ETB\n${getShareLink()}`)}` },
                                 { label: 'Facebook', icon: <FaFacebook size={32} className="text-[#1877F2]" />, url: `https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(getShareLink())}` },
-                                { label: 'SMS', icon: <MdSms size={32} className="text-[#34C759]" />, url: `sms:?body=${encodeURIComponent(`Check out: ${post.title} - ${post.price} ETB\n${getShareLink()}`)}` },
+                                { label: 'X / Twitter', icon: <FaXTwitter size={32} className="text-black dark:text-white" />, url: `https://twitter.com/intent/tweet?text=${encodeURIComponent(`Check out: ${post.title} - ${post.price} ETB`)}&url=${encodeURIComponent(getShareLink())}` },
                             ].map(({ label, icon, url }) => (
                                 <button key={label}
                                     onClick={() => { openExternalLink(url); setShowShareSheet(false); }}
