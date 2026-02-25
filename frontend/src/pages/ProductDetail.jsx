@@ -35,6 +35,9 @@ const ProductDetail = () => {
     const [showOfferModal, setShowOfferModal] = useState(false);
     const [offerAmount, setOfferAmount] = useState('');
 
+    // Share toast
+    const [shareCopied, setShareCopied] = useState(false);
+
     // Swipe handling — hooks must be before any early returns
     const touchStartX = useRef(0);
     const touchEndX = useRef(0);
@@ -149,11 +152,26 @@ const ProductDetail = () => {
         }
     };
 
-    const handleShare = () => {
+    const handleShare = async () => {
         const shareLink = `https://t.me/${BOT_USERNAME}?startapp=product_${id}`;
         const shareText = `Check out: ${post.title} - ${post.price} ETB`;
-        const shareUrl = `https://t.me/share/url?url=${encodeURIComponent(shareLink)}&text=${encodeURIComponent(shareText)}`;
-        window.open(shareUrl, '_blank');
+        if (navigator.share) {
+            try {
+                await navigator.share({ title: post.title, text: shareText, url: shareLink });
+                return;
+            } catch (e) {
+                if (e.name === 'AbortError') return; // user cancelled
+            }
+        }
+        // Fallback: copy to clipboard
+        try {
+            await navigator.clipboard.writeText(shareLink);
+        } catch {
+            window.prompt('Copy link:', shareLink);
+            return;
+        }
+        setShareCopied(true);
+        setTimeout(() => setShareCopied(false), 2500);
     };
 
     if (loading) return <div className="p-4 text-center">Loading...</div>;
@@ -345,14 +363,21 @@ const ProductDetail = () => {
                                     Negotiable
                                 </span>
                             )}
-                            <div className="flex gap-3 ml-auto">
+                            <div className="flex gap-3 ml-auto items-center">
                                 {/* Share Button */}
-                                <button
-                                    onClick={handleShare}
-                                    className="p-2 rounded-full bg-gray-100 dark:bg-zinc-800 text-gray-500 hover:bg-gray-200 dark:hover:bg-zinc-700 transition-colors"
-                                >
-                                    <Share2 size={20} />
-                                </button>
+                                <div className="relative">
+                                    <button
+                                        onClick={handleShare}
+                                        className="p-2 rounded-full bg-gray-100 dark:bg-zinc-800 text-gray-500 hover:bg-gray-200 dark:hover:bg-zinc-700 transition-colors"
+                                    >
+                                        <Share2 size={20} />
+                                    </button>
+                                    {shareCopied && (
+                                        <div className="absolute -top-9 left-1/2 -translate-x-1/2 whitespace-nowrap bg-gray-900 text-white text-xs px-2.5 py-1.5 rounded-lg shadow-lg pointer-events-none">
+                                            Link copied!
+                                        </div>
+                                    )}
+                                </div>
                                 {/* Favorite Button */}
                                 <button
                                     onClick={async () => {
