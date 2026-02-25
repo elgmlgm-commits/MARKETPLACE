@@ -70,7 +70,7 @@ def get_categories(db: Session = Depends(database.get_db)):
 def get_categories_grouped(db: Session = Depends(database.get_db)):
     """Return categories grouped by parent for the frontend."""
     from .. import models
-    all_cats = db.query(models.Category).filter(models.Category.active == True).all()
+    all_cats = db.query(models.Category).filter(models.Category.active == True).order_by(models.Category.id).all()
 
     # Build parent groups
     parents = [c for c in all_cats if c.parent_id is None]
