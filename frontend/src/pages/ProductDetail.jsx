@@ -257,36 +257,34 @@ const ProductDetail = () => {
             {showShareSheet && (
                 <div className="fixed inset-0 z-50 flex items-end">
                     <div className="absolute inset-0 bg-black/40" onClick={() => setShowShareSheet(false)} />
-                    <div className="relative w-full bg-white dark:bg-zinc-900 rounded-t-2xl shadow-2xl flex flex-col max-h-[60vh]">
-                        <div className="flex justify-center pt-3 pb-1 flex-shrink-0">
+                    <div className="relative w-full bg-white dark:bg-zinc-900 rounded-t-2xl shadow-2xl">
+                        <div className="flex justify-center pt-3 pb-1">
                             <div className="w-10 h-1 bg-gray-300 dark:bg-zinc-600 rounded-full" />
                         </div>
-                        <div className="flex items-center justify-between px-5 py-3 border-b border-gray-100 dark:border-zinc-800 flex-shrink-0">
+                        <div className="flex items-center justify-between px-5 py-3 border-b border-gray-100 dark:border-zinc-800">
                             <h3 className="text-base font-bold">Share listing</h3>
                             <button onClick={() => setShowShareSheet(false)} className="p-1 rounded-full hover:bg-gray-100 dark:hover:bg-zinc-800">
                                 <X size={20} />
                             </button>
                         </div>
-                        <div className="flex-1 overflow-y-auto px-5 pt-5 pb-4">
-                            <div className="grid grid-cols-4 gap-4">
-                                {[
-                                    { label: 'Telegram', icon: <FaTelegram size={32} className="text-[#229ED9]" />, url: `https://t.me/share/url?url=${encodeURIComponent(getShareLink())}&text=${encodeURIComponent(`Check out: ${post.title} - ${post.price} ETB`)}` },
-                                    { label: 'WhatsApp', icon: <FaWhatsapp size={32} className="text-[#25D366]" />, url: `https://wa.me/?text=${encodeURIComponent(`Check out: ${post.title} - ${post.price} ETB\n${getShareLink()}`)}` },
-                                    { label: 'Facebook', icon: <FaFacebook size={32} className="text-[#1877F2]" />, url: `https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(getShareLink())}` },
-                                    { label: 'SMS', icon: <MdSms size={32} className="text-[#34C759]" />, url: `sms:?body=${encodeURIComponent(`Check out: ${post.title} - ${post.price} ETB\n${getShareLink()}`)}` },
-                                ].map(({ label, icon, url }) => (
-                                    <button key={label}
-                                        onClick={() => { openExternalLink(url); setShowShareSheet(false); }}
-                                        className="flex flex-col items-center gap-2">
-                                        <div className="w-14 h-14 bg-gray-100 dark:bg-zinc-800 rounded-2xl flex items-center justify-center">
-                                            {icon}
-                                        </div>
-                                        <span className="text-xs text-gray-600 dark:text-gray-400">{label}</span>
-                                    </button>
-                                ))}
-                            </div>
+                        <div className="grid grid-cols-4 gap-4 px-5 pt-5 pb-4">
+                            {[
+                                { label: 'Telegram', icon: <FaTelegram size={32} className="text-[#229ED9]" />, url: `https://t.me/share/url?url=${encodeURIComponent(getShareLink())}&text=${encodeURIComponent(`Check out: ${post.title} - ${post.price} ETB`)}` },
+                                { label: 'WhatsApp', icon: <FaWhatsapp size={32} className="text-[#25D366]" />, url: `https://wa.me/?text=${encodeURIComponent(`Check out: ${post.title} - ${post.price} ETB\n${getShareLink()}`)}` },
+                                { label: 'Facebook', icon: <FaFacebook size={32} className="text-[#1877F2]" />, url: `https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(getShareLink())}` },
+                                { label: 'SMS', icon: <MdSms size={32} className="text-[#34C759]" />, url: `sms:?body=${encodeURIComponent(`Check out: ${post.title} - ${post.price} ETB\n${getShareLink()}`)}` },
+                            ].map(({ label, icon, url }) => (
+                                <button key={label}
+                                    onClick={() => { openExternalLink(url); setShowShareSheet(false); }}
+                                    className="flex flex-col items-center gap-2">
+                                    <div className="w-14 h-14 bg-gray-100 dark:bg-zinc-800 rounded-2xl flex items-center justify-center">
+                                        {icon}
+                                    </div>
+                                    <span className="text-xs text-gray-600 dark:text-gray-400">{label}</span>
+                                </button>
+                            ))}
                         </div>
-                        <div className="px-5 pb-8 pt-2 flex-shrink-0 border-t border-gray-100 dark:border-zinc-800">
+                        <div className="px-5 pb-10 pt-2 border-t border-gray-100 dark:border-zinc-800">
                             <button
                                 onClick={copyShareLink}
                                 className="w-full flex items-center justify-center gap-2 py-3.5 bg-gray-100 dark:bg-zinc-800 rounded-2xl text-sm font-semibold text-gray-700 dark:text-gray-200"
