@@ -472,17 +472,21 @@ const ProductDetail = () => {
                                         💰 Make an Offer
                                     </button>
                                 </div>
-                                {/* Inline offer input — avoids keyboard/modal issues */}
+                                {/* Inline offer input */}
                                 {showOfferModal && (
-                                    <div className="mt-2 p-3 bg-orange-50 dark:bg-orange-900/20 border border-orange-200 dark:border-orange-800 rounded-xl space-y-2">
-                                        <p className="text-xs text-gray-500">Listed price: <span className="font-semibold text-gray-800 dark:text-gray-200">{post.price} ETB</span></p>
-                                        <div className="flex gap-2">
+                                    <div className="rounded-xl border border-orange-200 dark:border-orange-800 bg-orange-50 dark:bg-orange-900/20 overflow-hidden">
+                                        <div className="px-3 pt-3 pb-1">
+                                            <p className="text-xs text-gray-500">
+                                                Listed price: <span className="font-semibold text-gray-800 dark:text-gray-200">{post.price} ETB</span>
+                                            </p>
+                                        </div>
+                                        <div className="flex items-stretch gap-0 p-2 pt-1">
                                             <input
                                                 type="number"
                                                 value={offerAmount}
                                                 onChange={e => setOfferAmount(e.target.value)}
-                                                placeholder="Your offer (ETB)"
-                                                className="flex-1 border dark:border-zinc-700 rounded-xl px-3 py-2.5 text-base font-semibold dark:bg-zinc-800 focus:outline-none focus:ring-2 ring-orange-400"
+                                                placeholder="Your offer in ETB"
+                                                className="flex-1 border border-r-0 border-gray-300 dark:border-zinc-600 rounded-l-xl px-3 py-3 text-sm font-semibold dark:bg-zinc-800 focus:outline-none focus:ring-2 focus:ring-orange-400 focus:z-10"
                                             />
                                             <button
                                                 disabled={!offerAmount}
@@ -491,9 +495,10 @@ const ProductDetail = () => {
                                                     setShowOfferModal(false);
                                                     setOfferAmount('');
                                                 }}
-                                                className="bg-orange-500 text-white px-4 py-2.5 rounded-xl font-bold disabled:opacity-40 flex items-center gap-1"
+                                                className="bg-orange-500 hover:bg-orange-600 text-white px-4 rounded-r-xl font-semibold text-sm disabled:opacity-40 flex items-center justify-center gap-1.5 transition-colors"
                                             >
-                                                <Send size={16} /> Send
+                                                <Send size={15} />
+                                                Send
                                             </button>
                                         </div>
                                     </div>
