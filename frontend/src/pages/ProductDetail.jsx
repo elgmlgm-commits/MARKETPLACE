@@ -158,15 +158,26 @@ const ProductDetail = () => {
     const handleShare = async () => {
         const shareLink = getShareLink();
         const shareText = `Check out: ${post.title} - ${post.price} ETB`;
+        const fullText = `${shareText}\n${shareLink}`;
+
+        // 1. Try native Web Share API (works on most modern mobile browsers)
         if (navigator.share) {
             try {
                 await navigator.share({ title: post.title, text: shareText, url: shareLink });
                 return;
             } catch (e) {
-                if (e.name === 'AbortError') return; // user cancelled
+                if (e.name === 'AbortError') return; // user cancelled — stop here
             }
         }
-        // Fallback: show custom share sheet
+
+        // 2. Android Intent URL — triggers the real native OS share chooser
+        const isAndroid = /android/i.test(navigator.userAgent);
+        if (isAndroid) {
+            window.location.href = `intent:#Intent;action=android.intent.action.SEND;type=text/plain;S.android.intent.extra.TEXT=${encodeURIComponent(fullText)};end`;
+            return;
+        }
+
+        // 3. iOS / desktop fallback — show custom sheet
         setShowShareSheet(true);
     };
 
