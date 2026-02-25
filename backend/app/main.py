@@ -38,7 +38,61 @@ def read_root():
     return {"message": "Welcome to Marketplace API"}
 
 
-from fastapi.responses import HTMLResponse
+from fastapi.responses import HTMLResponse, Response as FastAPIResponse
+
+@app.get("/share/product/{post_id}/image")
+async def share_product_image(post_id: int):
+    """Dedicated OG image endpoint — downloads from Telegram synchronously with cache headers.
+    Facebook/WhatsApp crawlers hit this; streaming proxy is too slow on cold starts."""
+    from .database import SessionLocal
+    from . import models
+    from .config import settings
+    from fastapi import HTTPException
+
+    db = SessionLocal()
+    post = db.query(models.Post).filter(models.Post.id == post_id).first()
+    db.close()
+
+    if not post or not post.images:
+        raise HTTPException(status_code=404, detail="No image")
+
+    imgs = post.images if isinstance(post.images, list) else []
+    if not imgs:
+        raise HTTPException(status_code=404, detail="No image")
+
+    first = imgs[0]
+    if first.startswith("http"):
+        # Already a public URL — redirect
+        from fastapi.responses import RedirectResponse
+        return RedirectResponse(url=first)
+
+    # file_id — fetch via Telegram API
+    async with httpx.AsyncClient(timeout=20.0) as client:
+        res = await client.get(
+            f"https://api.telegram.org/bot{settings.BOT_TOKEN}/getFile?file_id={first}"
+        )
+        if res.status_code != 200:
+            raise HTTPException(status_code=502, detail="Telegram API error")
+        data = res.json()
+        if not data.get("ok"):
+            raise HTTPException(status_code=502, detail="Telegram file error")
+        file_path = data["result"]["file_path"]
+        file_url = f"https://api.telegram.org/file/bot{settings.BOT_TOKEN}/{file_path}"
+
+        img_res = await client.get(file_url)
+        if img_res.status_code != 200:
+            raise HTTPException(status_code=502, detail="Failed to fetch image")
+
+        content_type = img_res.headers.get("content-type", "image/jpeg")
+        return FastAPIResponse(
+            content=img_res.content,
+            media_type=content_type,
+            headers={
+                "Cache-Control": "public, max-age=86400",
+                "Access-Control-Allow-Origin": "*",
+            },
+        )
+
 
 @app.get("/share/product/{post_id}", response_class=HTMLResponse)
 def share_product(post_id: int):
@@ -55,7 +109,6 @@ def share_product(post_id: int):
     deep_link = f"https://t.me/{bot_username}?startapp=product_{post_id}"
 
     if not post:
-        # Redirect to bot even if post not found
         return HTMLResponse(
             content=f'<html><head><meta http-equiv="refresh" content="0;url={deep_link}"></head></html>',
             status_code=302,
@@ -67,19 +120,17 @@ def share_product(post_id: int):
     if price:
         description = f"{price} — {description}"
 
-    # Pick first image via proxy
-    image_url = ""
-    if post.images:
-        imgs = post.images if isinstance(post.images, list) else []
-        if imgs:
-            first = imgs[0]
-            # Could be a file_id string or a URL
-            if first.startswith("http"):
-                image_url = first
-            else:
-                image_url = f"{backend_url}/proxy/image/{first}"
-
     share_page_url = f"{backend_url}/share/product/{post_id}"
+
+    # Use the dedicated OG image endpoint (not the streaming proxy)
+    has_image = bool(post.images and (post.images if isinstance(post.images, list) else []))
+    image_url = f"{backend_url}/share/product/{post_id}/image" if has_image else ""
+
+    og_image_tags = ""
+    if image_url:
+        og_image_tags = f"""  <meta property="og:image" content="{image_url}" />
+  <meta property="og:image:secure_url" content="{image_url}" />
+  <meta property="og:image:type" content="image/jpeg" />"""
 
     html = f"""<!DOCTYPE html>
 <html prefix="og: https://ogp.me/ns#">
@@ -93,9 +144,7 @@ def share_product(post_id: int):
   <meta property="og:url" content="{share_page_url}" />
   <meta property="og:title" content="{title}" />
   <meta property="og:description" content="{description}" />
-  {"<meta property='og:image' content='" + image_url + "' />" if image_url else ""}
-  <meta property="og:image:width" content="1200" />
-  <meta property="og:image:height" content="630" />
+{og_image_tags}
   <meta property="og:site_name" content="Shoptera" />
 
   <!-- Redirect to Telegram deep link -->
