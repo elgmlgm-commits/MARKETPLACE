@@ -398,6 +398,21 @@ const ProductDetail = () => {
                                     Negotiable
                                 </span>
                             )}
+                            {post.condition && (() => {
+                                const conditionMap = {
+                                    brand_new: { label: 'Brand New', emoji: '🆕', cls: 'bg-blue-100 dark:bg-blue-900/30 text-blue-700 dark:text-blue-400' },
+                                    like_new:  { label: 'Like New',  emoji: '✨', cls: 'bg-purple-100 dark:bg-purple-900/30 text-purple-700 dark:text-purple-400' },
+                                    good:      { label: 'Good',      emoji: '👍', cls: 'bg-green-100 dark:bg-green-900/30 text-green-700 dark:text-green-400' },
+                                    fair:      { label: 'Fair',      emoji: '🔄', cls: 'bg-yellow-100 dark:bg-yellow-900/30 text-yellow-700 dark:text-yellow-400' },
+                                    for_parts: { label: 'For Parts', emoji: '🔧', cls: 'bg-red-100 dark:bg-red-900/30 text-red-700 dark:text-red-400' },
+                                };
+                                const c = conditionMap[post.condition];
+                                return c ? (
+                                    <span className={`px-3 py-1 text-sm font-medium rounded-full ${c.cls}`}>
+                                        {c.emoji} {c.label}
+                                    </span>
+                                ) : null;
+                            })()}
                             <div className="flex gap-5 ml-auto items-center">
                                 {/* Share Button */}
                                 <button

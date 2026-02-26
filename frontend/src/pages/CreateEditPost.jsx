@@ -16,6 +16,7 @@ const CreateEditPost = () => {
     const [title, setTitle] = useState("");
     const [price, setPrice] = useState("");
     const [isNegotiable, setIsNegotiable] = useState(false);
+    const [condition, setCondition] = useState("");
     const [description, setDescription] = useState("");
     const [categoryId, setCategoryId] = useState("");
     const [phone, setPhone] = useState("");
@@ -79,6 +80,7 @@ const CreateEditPost = () => {
                     setTitle(p.title);
                     setPrice(p.price);
                     setIsNegotiable(p.is_negotiable || false);
+                    setCondition(p.condition || "");
                     setDescription(p.description);
                     setCategoryId(p.category_id);
                     setPhone(p.phone || "");
@@ -265,6 +267,7 @@ const CreateEditPost = () => {
             title,
             price: parseFloat(price),
             is_negotiable: isNegotiable,
+            condition: condition || null,
             description,
             category_id: parseInt(categoryId),
             phone,
@@ -474,6 +477,34 @@ const CreateEditPost = () => {
                             <div className="font-medium">Negotiable</div>
                             <div className="text-xs mt-1 opacity-70">Open to offers</div>
                         </button>
+                    </div>
+                </div>
+
+                {/* Condition */}
+                <div>
+                    <label className="block text-sm font-medium mb-2">Condition</label>
+                    <div className="grid grid-cols-5 gap-2">
+                        {[
+                            { value: 'brand_new', label: 'Brand New',  emoji: '🆕' },
+                            { value: 'like_new',  label: 'Like New',   emoji: '✨' },
+                            { value: 'good',      label: 'Good',       emoji: '👍' },
+                            { value: 'fair',      label: 'Fair',       emoji: '🔄' },
+                            { value: 'for_parts', label: 'For Parts',  emoji: '🔧' },
+                        ].map(opt => (
+                            <button
+                                key={opt.value}
+                                type="button"
+                                onClick={() => setCondition(condition === opt.value ? '' : opt.value)}
+                                className={`flex flex-col items-center gap-1 p-2 rounded-xl border-2 transition-all ${
+                                    condition === opt.value
+                                        ? 'border-blue-500 bg-blue-50 dark:bg-blue-900/20 text-blue-700 dark:text-blue-300'
+                                        : 'border-gray-200 dark:border-zinc-700 bg-gray-50 dark:bg-zinc-800'
+                                }`}
+                            >
+                                <span className="text-xl">{opt.emoji}</span>
+                                <span className="text-[10px] font-medium leading-tight text-center">{opt.label}</span>
+                            </button>
+                        ))}
                     </div>
                 </div>
 

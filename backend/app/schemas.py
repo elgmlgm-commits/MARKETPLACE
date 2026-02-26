@@ -61,6 +61,7 @@ class PostBase(BaseModel):
     title: str
     price: float
     is_negotiable: bool = False
+    condition: Optional[str] = None  # brand_new, like_new, good, fair, for_parts
     description: str
     images: List[str]
     contact_info: str
@@ -75,6 +76,7 @@ class PostUpdate(BaseModel):
     title: Optional[str] = None
     price: Optional[float] = None
     is_negotiable: Optional[bool] = None
+    condition: Optional[str] = None
     description: Optional[str] = None
     contact_info: Optional[str] = None
     seller_name: Optional[str] = None

@@ -39,6 +39,7 @@ class Post(Base):
     contact_info = Column(String)
     seller_name = Column(String, nullable=True)
     phone = Column(String, nullable=True)
+    condition = Column(String, nullable=True)  # brand_new, like_new, good, fair, for_parts
     status = Column(String, default="PENDING") # PENDING, APPROVED, REJECTED
     rejection_reason = Column(String, nullable=True)
     channel_message_id = Column(Integer, nullable=True)

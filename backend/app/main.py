@@ -384,6 +384,18 @@ def migrate_payment_exempt():
         except Exception as e:
             return {"message": f"Migration failed (maybe column exists): {e}"}
 
+@app.get("/migrate_condition")
+def migrate_condition():
+    from sqlalchemy import text
+    from .database import engine
+    with engine.connect() as conn:
+        try:
+            conn.execute(text("ALTER TABLE posts ADD COLUMN condition VARCHAR"))
+            conn.commit()
+            return {"message": "Migration successful: Added condition column"}
+        except Exception as e:
+            return {"message": f"Migration failed (maybe column exists): {e}"}
+
 @app.get("/migrate_negotiable")
 def migrate_negotiable():
     from sqlalchemy import text

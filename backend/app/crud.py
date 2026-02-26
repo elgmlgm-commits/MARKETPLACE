@@ -46,6 +46,8 @@ def create_post(db: Session, post: schemas.PostCreate, seller_id: int):
         category_id=post.category_id,
         title=post.title,
         price=post.price,
+        is_negotiable=post.is_negotiable,
+        condition=post.condition,
         description=post.description,
         images=post.images,
         contact_info=post.contact_info,
