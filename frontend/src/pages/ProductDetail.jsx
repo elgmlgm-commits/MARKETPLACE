@@ -170,13 +170,13 @@ const ProductDetail = () => {
     };
 
     const handleShare = async () => {
-        const shareLink = getShareLink();
+        const sharePageUrl = getSharePageUrl();
         const shareText = `Check out: ${post.title} - ${post.price} ETB`;
 
         // Try native Web Share API — works in standard browsers outside Telegram
         if (navigator.share) {
             try {
-                await navigator.share({ title: post.title, text: shareText, url: shareLink });
+                await navigator.share({ title: post.title, text: shareText, url: sharePageUrl });
                 return;
             } catch (e) {
                 if (e.name === 'AbortError') return; // user cancelled
@@ -188,11 +188,11 @@ const ProductDetail = () => {
     };
 
     const copyShareLink = async () => {
-        const shareLink = getShareLink();
+        const sharePageUrl = getSharePageUrl();
         try {
-            await navigator.clipboard.writeText(shareLink);
+            await navigator.clipboard.writeText(sharePageUrl);
         } catch {
-            window.prompt('Copy link:', shareLink);
+            window.prompt('Copy link:', sharePageUrl);
             return;
         }
         setShareCopied(true);
@@ -275,10 +275,10 @@ const ProductDetail = () => {
                         </div>
                         <div className="grid grid-cols-4 gap-4 px-5 pt-5 pb-4">
                             {[
-                                { label: 'Telegram', icon: <FaTelegram size={32} className="text-[#229ED9]" />, url: `https://t.me/share/url?url=${encodeURIComponent(getShareLink())}&text=${encodeURIComponent(`Check out: ${post.title} - ${post.price} ETB`)}` },
-                                { label: 'WhatsApp', icon: <FaWhatsapp size={32} className="text-[#25D366]" />, url: `https://wa.me/?text=${encodeURIComponent(`Check out: ${post.title} - ${post.price} ETB\n${getShareLink()}`)}` },
+                                { label: 'Telegram', icon: <FaTelegram size={32} className="text-[#229ED9]" />, url: `https://t.me/share/url?url=${encodeURIComponent(getSharePageUrl())}&text=${encodeURIComponent(`Check out: ${post.title} - ${post.price} ETB`)}` },
+                                { label: 'WhatsApp', icon: <FaWhatsapp size={32} className="text-[#25D366]" />, url: `https://wa.me/?text=${encodeURIComponent(`Check out: ${post.title} - ${post.price} ETB\n${getSharePageUrl()}`)}` },
                                 { label: 'Facebook', icon: <FaFacebook size={32} className="text-[#1877F2]" />, url: `https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(getSharePageUrl())}` },
-                                { label: 'X / Twitter', icon: <FaXTwitter size={32} className="text-black dark:text-white" />, url: `https://twitter.com/intent/tweet?text=${encodeURIComponent(`Check out: ${post.title} - ${post.price} ETB`)}&url=${encodeURIComponent(getShareLink())}` },
+                                { label: 'X / Twitter', icon: <FaXTwitter size={32} className="text-black dark:text-white" />, url: `https://twitter.com/intent/tweet?text=${encodeURIComponent(`Check out: ${post.title} - ${post.price} ETB`)}&url=${encodeURIComponent(getSharePageUrl())}` },
                             ].map(({ label, icon, url }) => (
                                 <button key={label}
                                     onClick={() => { openExternalLink(url); setShowShareSheet(false); }}
