@@ -44,7 +44,7 @@ const ProductCard = ({ post, onFavoriteToggle }) => {
                 ) : (
                     <div className="flex items-center justify-center h-full text-gray-400">No Image</div>
                 )}
-                <div className="absolute top-2 right-2 bg-black/50 text-white text-xs px-2 py-1 rounded-full backdrop-blur-sm">
+                <div className="absolute bottom-2 right-2 max-w-[70%] truncate bg-black/50 text-white text-xs px-2 py-1 rounded-full backdrop-blur-sm">
                     {post.category?.name}
                 </div>
             </div>
