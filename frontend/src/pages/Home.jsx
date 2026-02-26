@@ -413,7 +413,7 @@ const Home = () => {
                     />
 
                     {/* Sheet */}
-                    <div className="fixed bottom-0 left-0 right-0 z-50 bg-white dark:bg-zinc-900 rounded-t-2xl shadow-2xl max-h-[85vh] flex flex-col">
+                    <div className="fixed bottom-16 left-0 right-0 z-50 bg-white dark:bg-zinc-900 rounded-t-2xl shadow-2xl max-h-[85vh] flex flex-col">
                         {/* Handle bar */}
                         <div className="flex justify-center pt-3 pb-1">
                             <div className="w-10 h-1 bg-gray-300 dark:bg-zinc-600 rounded-full" />
