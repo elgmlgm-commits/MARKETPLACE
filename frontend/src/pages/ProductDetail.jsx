@@ -149,7 +149,10 @@ const ProductDetail = () => {
     const openChat = (text) => {
         const encoded = encodeURIComponent(text);
         if (post.contact_info) {
-            window.open(`https://t.me/${post.contact_info.replace('@', '')}?text=${encoded}`, '_blank');
+            const tg = window.Telegram?.WebApp;
+            const url = `https://t.me/${post.contact_info.replace('@', '')}?text=${encoded}`;
+            if (tg?.openLink) tg.openLink(url);
+            else window.open(url, '_blank');
         } else if (post.phone) {
             window.open(`sms:${post.phone}?body=${encoded}`, '_blank');
         }
@@ -447,22 +450,18 @@ const ProductDetail = () => {
                                 <p className="text-sm font-semibold">Seller Info</p>
                                 <p className="text-sm text-gray-500 flex flex-col">
                                     <span className="font-bold text-gray-700 dark:text-gray-300">
-                                        {post.seller_name ? post.seller_name : (post.contact_info ? `@${post.contact_info.replace('@', '')}` : 'No Name')}
+                                        {post.seller_name || (post.contact_info ? `@${post.contact_info.replace('@', '')}` : post.phone || 'Seller')}
                                     </span>
                                     <span className="text-xs flex items-center gap-2 mt-1">
-                                        {post.contact_info ? (
+                                        {post.contact_info && (
                                             <a href={`https://t.me/${post.contact_info.replace('@', '')}`} target="_blank" className="text-blue-600 dark:text-blue-400 hover:underline">
                                                 @{post.contact_info.replace('@', '')}
-                                            </a>
-                                        ) : post.phone && (
-                                            <a href={`sms:${post.phone}`} className="text-purple-600 dark:text-purple-400 hover:underline">
-                                                📱 SMS Available
                                             </a>
                                         )}
                                         {post.contact_info && post.phone && <span>•</span>}
                                         {post.phone && (
                                             <a href={`tel:${post.phone}`} className="text-green-600 dark:text-green-400 hover:underline">
-                                                {post.phone}
+                                                📞 {post.phone}
                                             </a>
                                         )}
                                     </span>
@@ -470,23 +469,34 @@ const ProductDetail = () => {
                             </div>
                         </div>
 
-                        {/* Message Template Buttons */}
+                        {/* Contact Actions */}
                         {canContact && (
                             <div className="mt-4 space-y-2">
-                                <p className="text-xs font-semibold text-gray-500 uppercase tracking-wide">Quick Message</p>
+                                <p className="text-xs font-semibold text-gray-500 uppercase tracking-wide">Contact Seller</p>
                                 <div className="flex gap-2">
-                                    <button
-                                        onClick={() => openChat(`Hi! Is "${post.title}" still available?`)}
-                                        className="flex-1 py-2.5 px-3 border-2 border-blue-400 text-blue-600 dark:text-blue-400 rounded-xl text-sm font-semibold hover:bg-blue-50 dark:hover:bg-blue-900/20 transition-colors"
-                                    >
-                                        ✅ Is this Available?
-                                    </button>
-                                    <button
-                                        onClick={() => setShowOfferModal(v => !v)}
-                                        className={`flex-1 py-2.5 px-3 border-2 rounded-xl text-sm font-semibold transition-colors ${showOfferModal ? 'bg-orange-500 border-orange-500 text-white' : 'border-orange-400 text-orange-600 dark:text-orange-400 hover:bg-orange-50 dark:hover:bg-orange-900/20'}`}
-                                    >
-                                        💰 Make an Offer
-                                    </button>
+                                    {post.contact_info ? (
+                                        <>
+                                            <button
+                                                onClick={() => openChat(`Hi! Is "${post.title}" still available?`)}
+                                                className="flex-1 py-2.5 px-3 border-2 border-blue-400 text-blue-600 dark:text-blue-400 rounded-xl text-sm font-semibold hover:bg-blue-50 dark:hover:bg-blue-900/20 transition-colors"
+                                            >
+                                                ✅ Is this Available?
+                                            </button>
+                                            <button
+                                                onClick={() => setShowOfferModal(v => !v)}
+                                                className={`flex-1 py-2.5 px-3 border-2 rounded-xl text-sm font-semibold transition-colors ${showOfferModal ? 'bg-orange-500 border-orange-500 text-white' : 'border-orange-400 text-orange-600 dark:text-orange-400 hover:bg-orange-50 dark:hover:bg-orange-900/20'}`}
+                                            >
+                                                💰 Make an Offer
+                                            </button>
+                                        </>
+                                    ) : post.phone && (
+                                        <a
+                                            href={`tel:${post.phone}`}
+                                            className="flex-1 py-2.5 px-3 border-2 border-green-400 text-green-600 dark:text-green-400 rounded-xl text-sm font-semibold text-center hover:bg-green-50 dark:hover:bg-green-900/20 transition-colors"
+                                        >
+                                            📞 Call Seller
+                                        </a>
+                                    )}
                                 </div>
                                 {/* Inline offer input */}
                                 {showOfferModal && (
