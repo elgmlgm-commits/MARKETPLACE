@@ -17,14 +17,21 @@ def authenticate_telegram_user(
     telegram_id = user_data["id"]
     
     user = crud.get_user_by_telegram_id(db, telegram_id)
+    fresh_username = user_data.get("username")
+
     if not user:
         user_in = schemas.UserCreate(
             telegram_id=telegram_id,
-            username=user_data.get("username"),
-            role="user" # Default role
+            username=fresh_username,
+            role="user"
         )
         user = crud.create_user(db, user_in)
-    
+    elif fresh_username and user.username != fresh_username:
+        # Keep username in sync with Telegram (users can change it)
+        user.username = fresh_username
+        db.commit()
+        db.refresh(user)
+
     return user
 
 @router.get("/me", response_model=schemas.User)
