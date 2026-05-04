@@ -1,0 +1,51 @@
+# Render service configuration for the new GitHub repo
+version: "1"
+services:
+- type: web
+  name: MARKETPLACE-backend
+  runtime: python
+  repo: https://github.com/elgmlgm-commits/MARKETPLACE.git
+  plan: starter
+  envVars:
+  - key: BOT_TOKEN
+    sync: false
+  - key: BOT_SECRET
+    sync: false
+  - key: DATABASE_URL
+    fromDatabase:
+      name: marketplace-db
+      property: connectionString
+  - key: FRONTEND_URL
+    sync: false
+  - key: BACKEND_URL
+    sync: false
+  - key: SECRET_KEY
+    sync: false
+  - key: ADMIN_IDS
+    sync: false
+  region: oregon
+  buildCommand: pip install -r requirements.txt
+  startCommand: uvicorn app.main:app --host 0.0.0.0 --port $PORT
+  autoDeployTrigger: commit
+  rootDir: backend
+- type: worker
+  name: MARKETPLACE-bot
+  runtime: python
+  repo: https://github.com/elgmlgm-commits/MARKETPLACE.git
+  plan: starter
+  envVars:
+  - key: BOT_TOKEN
+    sync: false
+  - key: ADMIN_IDS
+    sync: false
+  - key: FRONTEND_URL
+    sync: false
+  - key: BOT_SECRET
+    sync: false
+  - key: BACKEND_URL
+    sync: false
+  region: oregon
+  buildCommand: pip install -r requirements.txt
+  startCommand: python bot.py
+  autoDeployTrigger: commit
+  rootDir: bot
